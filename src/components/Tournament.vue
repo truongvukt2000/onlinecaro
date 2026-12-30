@@ -228,7 +228,7 @@ function outcome(m: Match) {
           <div class="eyebrow">MÃ MỜI</div>
           <div class="invite">{{ net.room.code }}</div>
           <button v-if="!net.viewer" class="wide" @click="copy()"><Copy />Sao chép liên kết</button>
-          <button class="wide" @click="copy(true)"><Eye />Sao chép link xem</button>
+          <button class="copy-watch" @click="copy(true)"><Eye />Sao chép link xem</button>
           <p v-if="copied" role="status">{{ copied }}</p>
           <input
             aria-label="Liên kết mời"
@@ -337,7 +337,7 @@ function outcome(m: Match) {
             </button>
           </div>
           <p v-if="page?.bye">{{ net.player(page.bye) }} nghỉ · +1 điểm</p>
-          <button v-if="!net.room.finished" class="wide" @click="copy(true)">
+          <button v-if="!net.room.finished" class="copy-watch" @click="copy(true)">
             <Eye />Sao chép link xem
           </button>
           <p v-if="copied" role="status">{{ copied }}</p>
@@ -517,6 +517,25 @@ input[readonly] {
   font-weight: 700;
   letter-spacing: 6px;
   margin-top: 10px;
+}
+.copy-watch {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 10px auto 0;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.copy-watch svg {
+  width: 16px;
+  height: 16px;
+}
+@media (pointer: coarse) {
+  .copy-watch {
+    min-height: 40px;
+  }
 }
 .person,
 .pair {
