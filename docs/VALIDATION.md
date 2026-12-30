@@ -2,10 +2,10 @@
 
 ## Máy trong phòng online, danh sách phòng và xóa phòng trống · 30/12/2026
 
-Chưa đưa lên Pages và Cloudflare. Các kết quả dưới đây là với máy chủ Node và Worker chạy cục bộ.
+Bản Pages [35c38e6](https://github.com/truongvukt2000/onlinecaro/commit/35c38e6) dùng mã nguồn [be911b6](https://github.com/truongvukt2000/onlinecaro/commit/be911b6).
 
-- Typecheck, lint, build và 66/66 Vitest đạt. Playwright đạt 24/24 trên Node và 15/15 cho nhóm online, Worker, oẳn tù tì và phòng với Worker cục bộ.
-- Máy: thử thêm, loại, đủ 16 chỗ, tên trùng, mức độ khó giả và chủ phòng rời đi khi chỉ còn máy. Một người với 15 máy Khó, 2 vòng, xong sau 35 giây khi người chơi đầu hàng sớm. Trên máy phát triển, Khó tính một nước trung bình khoảng 1 ms, 99% dưới 10 ms. Cho các mức online tự đấu có đối xứng bên: Vừa thắng Dễ 303–65, Khó thắng Vừa 68–40. Chưa đo thời gian tính trên Cloudflare.
+- Typecheck, lint, build và 66/66 Vitest đạt. Playwright đạt 24/24 trên Node và 15/15 cho nhóm online, Worker, oẳn tù tì và phòng với Worker cục bộ, và 29/29 trên Pages với Worker thật, gồm cả lần chờ đủ 2 phút để phòng bị xóa.
+- Máy: thử thêm, loại, đủ 16 chỗ, tên trùng, mức độ khó giả và chủ phòng rời đi khi chỉ còn máy. Một người với 15 máy Khó, 2 vòng, xong sau 35 giây khi người chơi đầu hàng sớm. Trên máy phát triển, Khó tính một nước trung bình khoảng 1 ms, 99% dưới 10 ms. Cho các mức online tự đấu có đối xứng bên: Vừa thắng Dễ 303–65, Khó thắng Vừa 68–40. Trên Cloudflare, ba phòng cùng lúc, mỗi phòng 15 máy Khó: một lượt tính cho mọi bàn mất 3 ms ở trung vị, 10 ms ở mức 99%, cao nhất 16 ms, không lần nào bị ngắt. Hai máy Khó có thể đấu đến đầy bàn, khi đó người đã xong ván chờ tối đa khoảng 45 giây.
 - Danh sách: phòng ẩn không xuất hiện, phòng đang chơi không vào được, trang lạ không đọc được danh sách. Tên người chơi được nhớ cho lần sau.
 - Xóa phòng: rời phòng chờ thì xóa ngay, đóng trang thì phòng rời danh sách ngay và bị xóa sau thời gian chờ, tải lại trang vẫn giữ ghế. Một kết nối im lặng mà không đóng được phát hiện sau 180 giây, kết nối bình thường không bị ảnh hưởng.
 - [Danh sách phòng](screenshots/online-rooms.png) · [Phòng chờ](screenshots/online-lobby.png). Đã xem ở 1440, 1024, 390 và 360 px, không tràn ngang. Chưa thử trên điện thoại thật.
