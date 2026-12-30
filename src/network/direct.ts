@@ -1,6 +1,7 @@
 import { Peer, type DataConnection } from 'peerjs'
 import { act, tick, view, type Room, type Action, type Entry } from '../game/swiss'
-import { alphabet, checkName, startTournament } from '../game/lobby'
+import { addBot, alphabet, checkName, dropPlayer, present, startTournament } from '../game/lobby'
+import { advance } from '../game/bots'
 import type { Link, Packet, Reply, Sink } from './protocol'
 
 type Saved = { owner: string; room: Room; keys: Record<string, string> }
@@ -14,7 +15,7 @@ function hostGame(data: Saved, local: Sink) {
   const { room, keys, owner } = data
   const channels = new Map<string, DataConnection>()
   function broadcast() {
-    const online = [owner, ...channels.keys()]
+    const online = present(room, [owner, ...channels.keys()])
     try {
       localStorage.setItem(key(room.code), JSON.stringify(data))
     } catch {
@@ -27,14 +28,14 @@ function hostGame(data: Saved, local: Sink) {
     local({ type: 'state', snapshot: { room: mine, online, me: owner, now } })
   }
   function update() {
-    if (tick(room, Date.now())) broadcast()
+    if (advance(room, Date.now())) broadcast()
   }
   function remove(id: string) {
     const channel = channels.get(id)
     channel?.send({ type: 'left' })
     channels.delete(id)
     if (!room.rounds.length) {
-      room.players = room.players.filter((p) => p.id !== id)
+      dropPlayer(room, id)
       delete keys[id]
     }
     broadcast()
@@ -43,7 +44,13 @@ function hostGame(data: Saved, local: Sink) {
     update()
     if (id === owner && !room.rounds.length) {
       if (a.type === 'start') {
-        if (startTournament(room, a.limit, channels.size + 1, Date.now(), pick)) {
+        const online = present(room, [owner, ...channels.keys()]).length
+        if (startTournament(room, a.limit, online, Date.now(), pick)) {
+          broadcast()
+          return
+        }
+      } else if (a.type === 'bot') {
+        if (addBot(room, a.level, crypto.randomUUID())) {
           broadcast()
           return
         }

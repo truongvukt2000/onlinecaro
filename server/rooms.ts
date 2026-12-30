@@ -1,5 +1,5 @@
 import { Server } from 'socket.io'
-import type { Server as HttpServer } from 'node:http'
+import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http'
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import {
   mkdirSync,
@@ -20,11 +20,23 @@ import {
   type Entry,
   type Snapshot,
 } from '../src/game/swiss.ts'
+import { advance } from '../src/game/bots.ts'
+import {
+  addBot,
+  alphabet,
+  checkName,
+  dropPlayer,
+  listing,
+  present,
+  startTournament,
+} from '../src/game/lobby.ts'
 
-type State = { room: Room; keys: Record<string, string>; updated: number }
-type Session = State & { connections: Map<string, string> }
-const expiry = 24 * 60 * 60 * 1000
-import { alphabet, startTournament, checkName } from '../src/game/lobby.ts'
+type State = { room: Room; keys: Record<string, string> }
+// emptySince: when the last person left. A reload or a locked phone gets some time.
+type Session = State & { connections: Map<string, string>; emptySince?: number }
+const grace = (Number(process.env.EMPTY_SECONDS) || 120) * 1000
+
+// Returns the handler for GET /rooms, the list of open rooms.
 export function attach(
   http: HttpServer,
   folder = process.env.CARO_DATA || join(homedir(), '.caro-3d', 'rooms'),
@@ -52,11 +64,7 @@ export function attach(
       try {
         const data: State = JSON.parse(readFileSync(join(folder, name), 'utf8'))
         if (data.room.code + '.json' !== name) continue
-        if (Date.now() - data.updated > expiry) {
-          unlinkSync(join(folder, name))
-          continue
-        }
-        rooms.set(data.room.code, { ...data, connections: new Map() })
+        rooms.set(data.room.code, { room: data.room, keys: data.keys, connections: new Map() })
       } catch {
         console.warn('Không đọc được phòng', name)
       }
@@ -64,21 +72,16 @@ export function attach(
   }
   function broadcast(s: Session, save = true) {
     const { room, keys, connections } = s
-    if (save) {
-      s.updated = Date.now()
-      if (folder) {
-        const dest = file(room.code)
-        try {
-          writeFileSync(dest + '.tmp', JSON.stringify({ room, keys, updated: s.updated }), {
-            mode: 0o600,
-          })
-          renameSync(dest + '.tmp', dest)
-        } catch {
-          console.error('Không thể ghi phòng', room.code)
-        }
+    if (save && folder) {
+      const dest = file(room.code)
+      try {
+        writeFileSync(dest + '.tmp', JSON.stringify({ room, keys }), { mode: 0o600 })
+        renameSync(dest + '.tmp', dest)
+      } catch {
+        console.error('Không thể ghi phòng', room.code)
       }
     }
-    const online = [...connections.keys()]
+    const online = present(room, connections.keys())
     for (const [me, sid] of connections)
       io.to(sid).emit('state', {
         room: view(room, me),
@@ -87,36 +90,34 @@ export function attach(
         now: Date.now(),
       } satisfies Snapshot)
   }
+  function erase(code: string) {
+    rooms.delete(code)
+    if (folder)
+      try {
+        unlinkSync(file(code))
+      } catch {
+        /* missing */
+      }
+  }
   function remove(s: Session, id: string) {
     const sid = s.connections.get(id)
     s.connections.delete(id)
     if (sid) io.to(sid).emit('left')
     if (!s.room.rounds.length) {
       delete s.keys[id]
-      s.room.players = s.room.players.filter((p) => p.id !== id)
+      if (!dropPlayer(s.room, id)) return erase(s.room.code)
     }
-    if (!s.room.players.length) {
-      rooms.delete(s.room.code)
-      if (folder)
-        try {
-          unlinkSync(file(s.room.code))
-        } catch {
-          /* missing */
-        }
-    } else broadcast(s)
+    broadcast(s)
   }
   const timer = setInterval(() => {
     const now = Date.now()
     for (const [code, s] of rooms) {
-      if (!s.connections.size && now - s.updated > expiry) {
-        rooms.delete(code)
-        if (folder)
-          try {
-            unlinkSync(file(code))
-          } catch {
-            /* missing */
-          }
-      } else if (tick(s.room, now)) broadcast(s)
+      if (s.connections.size) s.emptySince = undefined
+      else if (now >= (s.emptySince ??= now) + grace) {
+        erase(code)
+        continue
+      }
+      if (advance(s.room, now)) broadcast(s)
     }
   }, 250)
   timer.unref()
@@ -174,8 +175,9 @@ export function attach(
             rounds: [],
             limit: 0,
             finished: false,
+            open: e.open === true,
           }
-          s = { room, keys: {}, connections: new Map(), updated: Date.now() }
+          s = { room, keys: {}, connections: new Map() }
           rooms.set(code, s)
         }
         id = randomUUID()
@@ -205,8 +207,14 @@ export function attach(
           remove(s, a.id)
           return
         }
+        if (a.type === 'bot') {
+          if (!addBot(room, a.level, randomUUID())) return reject('Phòng đã đủ 16 chỗ.')
+          broadcast(s)
+          return
+        }
         if (a.type === 'start') {
-          if (!startTournament(room, a.limit, connections.size, now, randomInt))
+          const online = present(room, connections.keys()).length
+          if (!startTournament(room, a.limit, online, now, randomInt))
             return reject('Cần đủ người kết nối và số vòng hợp lệ.')
           broadcast(s)
           return
@@ -238,5 +246,10 @@ export function attach(
       }
     })
   })
-  return io
+  return (_: IncomingMessage, res: ServerResponse) => {
+    const list = [...rooms.values()].flatMap((s) => listing(s.room, s.connections.size) ?? [])
+    res.setHeader('content-type', 'application/json')
+    res.setHeader('cache-control', 'no-store')
+    res.end(JSON.stringify(list))
+  }
 }

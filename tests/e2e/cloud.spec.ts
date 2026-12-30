@@ -87,6 +87,10 @@ test('a hand is not sent to the opponent before both have chosen', async () => {
 test('rooms refuse other sites, unknown codes, forged tickets and junk', async () => {
   expect(await dial('/ws', 'https://example.com').opened).toBe(false)
   expect(await dial('/ws/abc').opened).toBe(false)
+  const list = (origin: string) =>
+    fetch(base.replace(/^ws/, 'http') + '/rooms', { headers: { origin } })
+  expect((await list('https://example.com')).status).toBe(403)
+  expect((await list(site)).headers.get('access-control-allow-origin')).toBe(site)
   const lost = dial('/ws/ZZZZZZ')
   await lost.opened
   lost.enter({ ...entry, code: 'ZZZZZZ' })

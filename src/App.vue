@@ -30,7 +30,7 @@ import HandSign from './components/HandSign.vue'
 import SoloToss from './components/SoloToss.vue'
 import OnlineToss from './components/OnlineToss.vue'
 import { hands } from './game/toss'
-import { empty, valid, type Side } from './game/engine'
+import { empty, levels, valid, type Side } from './game/engine'
 import './style.css'
 import './mascots.css'
 import { useSound } from './sound'
@@ -104,7 +104,6 @@ watch(
   ],
   clearSelection,
 )
-const levels = { easy: 'Dễ', medium: 'Vừa', hard: 'Khó' }
 const rule = computed(() => net.room?.rule ?? (g.active ? g.config.rule : draft.rule))
 function result() {
   const s = last.value?.side

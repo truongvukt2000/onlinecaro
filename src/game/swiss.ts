@@ -1,7 +1,7 @@
-import { other, play, replay, type Move, type Side, type Rule } from './engine.ts'
+import { other, play, replay, type Level, type Move, type Side, type Rule } from './engine.ts'
 import { beats, hands, type Hand } from './toss.ts'
 
-export type Player = { id: string; name: string }
+export type Player = { id: string; name: string; bot?: Level }
 // Rock, paper, scissors before the first move. Attempts are numbered so that a late
 // hand cannot count for the next one.
 export type Toss = {
@@ -15,6 +15,7 @@ export type Match = {
   X: string
   O: string
   moves: Move[]
+  plies?: number // snapshots only: the number of moves at a table sent without them
   deadline: number
   toss?: Toss
   result?: Side | 'draw'
@@ -30,6 +31,7 @@ export type Room = {
   limit: number
   nextAt?: number
   finished: boolean
+  open?: boolean // shown in the list of rooms
 }
 export type Snapshot = { room: Room; online: string[]; me: string; now: number }
 export type Action =
@@ -39,7 +41,15 @@ export type Action =
   | { type: 'resign'; round: number }
   | { type: 'leave' }
   | { type: 'remove'; id: string }
-export type Entry = { name: string; code?: string; token?: string; rule: Rule; seconds: number }
+  | { type: 'bot'; level: Level }
+export type Entry = {
+  name: string
+  code?: string
+  token?: string
+  rule: Rule
+  seconds: number
+  open?: boolean
+}
 export const capacity = 16
 export const tossTime = 15000
 export const revealTime = 3000
@@ -52,19 +62,23 @@ export const seat = (m: Match, id: string): Side | undefined =>
   m.X === id ? 'X' : m.O === id ? 'O' : undefined
 export const tossing = (m: Match) => (m.toss && !m.toss.until && !m.result ? m.toss : undefined)
 
-// What one player may see: an opponent's hand stays secret until both have chosen.
+// What one player gets to see. An opponent's hand stays secret until both have chosen, and
+// only the player's own table comes with its moves, which keeps the messages small.
 export function view(room: Room, me: string): Room {
-  const round = current(room)
-  if (!round?.games.some(tossing)) return room
-  const games = round.games.map((m) => {
-    const t = tossing(m)
-    if (!t) return m
-    const side = seat(m, me)
-    const mine = side && t.picks[side]
-    const picks = mine ? { [side]: mine } : {}
-    return { ...m, toss: { ...t, picks, ready: !!side && !!t.picks[other(side)] } }
+  const last = current(room)
+  const rounds = room.rounds.map((round) => {
+    const games = round.games.map((game) => {
+      const side = seat(game, me)
+      const m = side && round === last ? game : { ...game, moves: [], plies: game.moves.length }
+      const t = tossing(m)
+      if (!t) return m
+      const mine = side && t.picks[side]
+      const picks = mine ? { [side]: mine } : {}
+      return { ...m, toss: { ...t, picks, ready: !!side && !!t.picks[other(side)] } }
+    })
+    return { ...round, games }
   })
-  return { ...room, rounds: [...room.rounds.slice(0, -1), { ...round, games }] }
+  return { ...room, rounds }
 }
 export function table(room: Room) {
   const rows = room.players.map((p, seed) => ({

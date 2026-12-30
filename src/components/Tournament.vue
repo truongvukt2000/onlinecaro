@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { Trophy, Copy, ArrowLeft, Users, Radio, LogIn, Plus, Play } from '@lucide/vue'
-import { useOnline, directMode } from '../stores/online'
-import { table, maxRounds, suggested, tossing, type Match } from '../game/swiss'
-import type { Rule } from '../game/engine'
+import { computed, nextTick, ref, watch } from 'vue'
+import { Trophy, Copy, ArrowLeft, Users, Radio, LogIn, Plus, Play, Bot } from '@lucide/vue'
+import { useOnline, directMode, ticket } from '../stores/online'
+import { capacity, table, maxRounds, suggested, tossing, type Match } from '../game/swiss'
+import { headcount } from '../game/lobby'
+import { levels, type Rule } from '../game/engine'
+import RoomList from './RoomList.vue'
 const net = useOnline()
 const localHost = location.hostname
-const name = ref(''),
+const invited = !!net.code
+const name = ref(savedName()),
   joining = ref(!!net.code),
   code = ref(net.code),
   rule = ref<Rule>('five'),
   seconds = ref(60),
+  open = ref(true),
   limit = ref(1)
 const rows = computed(() => (net.room ? table(net.room) : []))
 const n = computed(() => rows.value.length)
+const people = computed(() => rows.value.filter((r) => !r.bot).length)
+const nameInput = ref<HTMLInputElement>()
+const hint = ref('')
 const viewed = ref(net.round)
 const page = computed(() => net.room?.rounds[viewed.value - 1])
 const invite = computed(() => location.origin + location.pathname + '#' + net.room?.code)
@@ -23,9 +30,36 @@ watch(
   () => net.round,
   (v) => (viewed.value = v),
 )
+function savedName() {
+  try {
+    return localStorage.getItem('caro-name') || ''
+  } catch {
+    return ''
+  }
+}
 function enter() {
+  hint.value = ''
+  try {
+    if (name.value) localStorage.setItem('caro-name', name.value)
+  } catch {
+    /* asked again next time */
+  }
   if (joining.value) net.join(name.value, code.value)
-  else net.enter({ name: name.value, rule: rule.value, seconds: seconds.value })
+  else
+    net.enter({
+      name: name.value,
+      rule: rule.value,
+      seconds: seconds.value,
+      open: open.value && !directMode,
+    })
+}
+async function quick(room: string) {
+  joining.value = true
+  code.value = room
+  if (name.value || ticket(room)) return enter()
+  hint.value = 'Nhập tên của bạn rồi nhấn Tham gia để vào phòng ' + room + '.'
+  await nextTick()
+  nameInput.value?.focus()
 }
 async function copy() {
   try {
@@ -37,7 +71,7 @@ async function copy() {
 }
 function outcome(m: Match) {
   if (tossing(m)) return 'Đang oẳn tù tì'
-  if (!m.result) return m.moves.length + ' nước'
+  if (!m.result) return (m.plies ?? m.moves.length) + ' nước'
   if (m.result === 'draw') return 'Hòa'
   return (
     m.result +
@@ -48,56 +82,65 @@ function outcome(m: Match) {
 </script>
 <template>
   <section class="league">
-    <aside v-if="!net.room" class="enter">
-      <div class="eyebrow"><Trophy /> CARO 3D · ONLINE</div>
-      <h1>Giải Thụy Sĩ</h1>
-      <p>Mời 2–16 người chơi trên thiết bị riêng. Mọi người đều được đi tiếp sau mỗi vòng.</p>
-      <div class="row">
-        <button :class="{ on: !joining }" @click="joining = false"><Plus />Tạo phòng</button>
-        <button :class="{ on: joining }" @click="joining = true"><LogIn />Vào phòng</button>
-      </div>
-      <p v-if="directMode">
-        Chơi trực tiếp qua WebRTC với người bạn tin tưởng. Chủ phòng cần giữ tab mở. PeerJS hỗ trợ
-        kết nối, các bên có thể thấy địa chỉ IP của nhau.
-      </p>
-      <form @submit.prevent="enter">
-        <label
-          >Tên của bạn<input
-            v-model.trim="name"
-            required
-            maxlength="20"
-            placeholder="Nhập tên hiển thị"
-            autocomplete="nickname"
-        /></label>
-        <label v-if="joining"
-          >Mã phòng<input
-            v-model.trim="code"
-            maxlength="6"
-            minlength="6"
-            required
-            placeholder="6 ký tự"
-            style="text-transform: uppercase"
-        /></label>
-        <template v-else>
+    <div v-if="!net.room" class="entry" :class="{ alone: directMode, invited }">
+      <aside class="enter">
+        <div class="eyebrow"><Trophy /> CARO 3D · ONLINE</div>
+        <h1>Giải Thụy Sĩ</h1>
+        <p>Mời bạn bè hoặc thêm máy, tối đa 16 chỗ. Mọi người đều được đi tiếp sau mỗi vòng.</p>
+        <div class="row">
+          <button :class="{ on: !joining }" @click="joining = false"><Plus />Tạo phòng</button>
+          <button :class="{ on: joining }" @click="joining = true"><LogIn />Vào phòng</button>
+        </div>
+        <p v-if="directMode">
+          Chơi trực tiếp qua WebRTC với người bạn tin tưởng. Chủ phòng cần giữ tab mở. PeerJS hỗ trợ
+          kết nối, các bên có thể thấy địa chỉ IP của nhau.
+        </p>
+        <form @submit.prevent="enter">
           <label
-            >Luật chơi<select v-model="rule">
-              <option value="five">Caro 5 quân</option>
-              <option value="free">Tự do</option>
-            </select></label
-          >
-          <label
-            >Thời gian mỗi nước<select v-model="seconds">
-              <option v-for="t in [30, 60, 90]" :key="t" :value="t">{{ t }} giây</option>
-            </select></label
-          >
-        </template>
-        <button class="primary" :disabled="net.pending">
-          {{ net.pending ? 'Đang kết nối…' : joining ? 'Tham gia' : 'Mở phòng' }}
-        </button>
-      </form>
-      <p role="alert" v-if="net.message">{{ net.message }}</p>
-      <button class="wide" @click="net.leave"><ArrowLeft />Về menu</button>
-    </aside>
+            >Tên của bạn<input
+              ref="nameInput"
+              v-model.trim="name"
+              required
+              maxlength="20"
+              placeholder="Nhập tên hiển thị"
+              autocomplete="nickname"
+          /></label>
+          <label v-if="joining"
+            >Mã phòng<input
+              v-model.trim="code"
+              maxlength="6"
+              minlength="6"
+              required
+              placeholder="6 ký tự"
+              style="text-transform: uppercase"
+          /></label>
+          <template v-else>
+            <label
+              >Luật chơi<select v-model="rule">
+                <option value="five">Caro 5 quân</option>
+                <option value="free">Tự do</option>
+              </select></label
+            >
+            <label
+              >Thời gian mỗi nước<select v-model="seconds">
+                <option v-for="t in [30, 60, 90]" :key="t" :value="t">{{ t }} giây</option>
+              </select></label
+            >
+            <label v-if="!directMode" class="check"
+              ><input type="checkbox" v-model="open" />Hiện phòng trong danh sách để ai cũng vào
+              được</label
+            >
+          </template>
+          <button class="primary" :disabled="net.pending">
+            {{ net.pending ? 'Đang kết nối…' : joining ? 'Tham gia' : 'Mở phòng' }}
+          </button>
+        </form>
+        <p v-if="hint && !net.message" role="status">{{ hint }}</p>
+        <p role="alert" v-if="net.message">{{ net.message }}</p>
+        <button class="wide" @click="net.leave"><ArrowLeft />Về menu</button>
+      </aside>
+      <RoomList v-if="!directMode" :busy="net.pending" @join="quick" />
+    </div>
     <template v-else>
       <div class="league-head">
         <div>
@@ -113,7 +156,7 @@ function outcome(m: Match) {
           </h1>
           <p>
             {{ net.room.rule === 'five' ? 'Caro 5 quân' : 'Tự do' }} · {{ net.room.seconds }} giây
-            mỗi nước · {{ n }} người
+            mỗi nước · {{ headcount(people, n - people) }}
           </p>
         </div>
         <button @click="net.leave">
@@ -153,7 +196,7 @@ function outcome(m: Match) {
             >
               <Play />Bắt đầu giải
             </button>
-            <p v-if="n < 2">Cần thêm ít nhất một người chơi.</p>
+            <p v-if="n < 2">Mời thêm người hoặc thêm máy để bắt đầu.</p>
             <p v-else-if="net.snap?.online.length !== n">
               Đợi người chơi kết nối lại hoặc loại khỏi phòng.
             </p>
@@ -191,7 +234,8 @@ function outcome(m: Match) {
           <h2><Users /> {{ net.round ? 'Bảng xếp hạng' : 'Người chơi' }}</h2>
           <div v-if="!net.round">
             <div v-for="(r, i) in rows" :key="r.id" class="person">
-              <i :class="{ live: net.snap?.online.includes(r.id) }"></i>
+              <Bot v-if="r.bot" />
+              <i v-else :class="{ live: net.snap?.online.includes(r.id) }"></i>
               <span
                 >{{ r.name }}{{ r.id === net.me ? ' (bạn)' : '' }}
                 {{ !i ? '· Chủ phòng' : '' }}</span
@@ -204,6 +248,19 @@ function outcome(m: Match) {
                 Loại
               </button>
             </div>
+            <template v-if="net.host">
+              <h3 id="add-bot">Thêm máy</h3>
+              <div class="row" role="group" aria-labelledby="add-bot">
+                <button
+                  v-for="(label, level) in levels"
+                  :key="level"
+                  :disabled="!net.connected || n >= capacity"
+                  @click="net.send({ type: 'bot', level })"
+                >
+                  <Bot />{{ label }}
+                </button>
+              </div>
+            </template>
           </div>
           <table v-else>
             <thead>
@@ -218,7 +275,7 @@ function outcome(m: Match) {
             <tbody>
               <tr v-for="(r, i) in rows" :key="r.id" :class="{ mine: r.id === net.me }">
                 <td>{{ i + 1 }}</td>
-                <td>{{ r.name }}</td>
+                <td>{{ r.name }} <Bot v-if="r.bot" aria-label="Máy" /></td>
                 <td>{{ r.w }}/{{ r.d }}/{{ r.l }}</td>
                 <td>{{ r.bh }}</td>
                 <td>{{ r.points }}</td>
@@ -245,9 +302,15 @@ function outcome(m: Match) {
   padding: 5vh 0;
   overflow-wrap: anywhere;
 }
-.enter {
-  max-width: 470px;
-  margin: auto;
+.entry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.entry.alone {
+  grid-template-columns: minmax(0, 470px);
+  justify-content: center;
 }
 .league-head,
 .person,
@@ -295,6 +358,18 @@ select {
   background: #0a172b;
   border: 1px solid #39506e;
 }
+.league .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
 input[readonly] {
   font-size: 13px;
   color: #c6d6ff;
@@ -326,6 +401,17 @@ input[readonly] {
 }
 .person .live {
   background: #54f7b8;
+}
+.person > svg {
+  width: 17px;
+  color: var(--accent);
+  margin: 0 -4px;
+}
+td svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+  color: var(--accent);
 }
 .champ {
   color: #ffd174;
@@ -362,6 +448,8 @@ th:nth-child(2) {
   color: #ffac98;
 }
 @media (max-width: 740px) {
+  .entry,
+  .entry.alone,
   .league-grid {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -371,6 +459,16 @@ th:nth-child(2) {
   }
   .league h1 {
     font-size: 20px;
+  }
+  .league h2 {
+    font-size: 18px;
+  }
+  .league aside {
+    width: 100%;
+  }
+  /* Quick entry comes first, except for someone who followed an invitation. */
+  .entry:not(.invited) .rooms {
+    order: -1;
   }
   table {
     font-size: 12px;

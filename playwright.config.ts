@@ -26,7 +26,7 @@ export default defineConfig({
         ? [
             {
               command:
-                'npm run worker:dev -- --port 8787 --persist-to .wrangler/test --var ORIGINS:http://127.0.0.1:4184',
+                'npm run worker:dev -- --port 8787 --persist-to .wrangler/test --var ORIGINS:http://127.0.0.1:4184 --var EMPTY_SECONDS:5',
               url: 'http://127.0.0.1:8787',
             },
             {
@@ -38,7 +38,7 @@ export default defineConfig({
           ]
         : {
             command: 'npm start',
-            env: { HOST: '127.0.0.1', PORT: '4183', CARO_DATA: ':memory:' },
+            env: { HOST: '127.0.0.1', PORT: '4183', CARO_DATA: ':memory:', EMPTY_SECONDS: '5' },
             url: 'http://127.0.0.1:4183',
           },
 })

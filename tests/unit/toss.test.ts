@@ -120,7 +120,7 @@ test('resigning during the toss, and rooms saved before it existed', () => {
   expect(game.result).toBe('X')
   const old = setup()
   delete old.game.toss
-  expect(view(old.room, a)).toBe(old.room)
+  expect(view(old.room, a)).toEqual(old.room)
   expect(act(old.room, a, { type: 'move', round: 1, ply: 0, i: 112 }, 50)).toBe(true)
 })
 test('games saved before the toss keep player 1 on X', () => {

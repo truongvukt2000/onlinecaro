@@ -7,7 +7,7 @@ import {
   type Side,
   type Level,
   type Rule,
-} from '../game/engine'
+} from '../game/engine.ts'
 export type Task = { board: Board; turn: Side; rule: Rule; level: Level }
 export type Id = { gameId: number; revision: number; requestId: number }
 export type Request = Task & Id
@@ -33,6 +33,37 @@ function shape(b: Board, i: number, s: Side) {
   }
   return score
 }
+// Sweep the whole board for immediate threats before pruning any moves. urgent hears of
+// the first cell that has to be blocked, in case check stops the sweep.
+export function rank(
+  b: Board,
+  side: Side,
+  rule: Rule,
+  check = () => {},
+  urgent: (i: number) => void = () => {},
+) {
+  const moves: { i: number; score: number }[] = [],
+    blocks: typeof moves = []
+  for (let i = 0; i < 225; i++) {
+    check()
+    if (b[i]) continue
+    if (wins(b, i, side, rule).length) return [{ i, score: mate }]
+    const block = wins(b, i, other(side), rule).length
+    if (block && !blocks.length) urgent(i)
+    const attack = shape(b, i, side),
+      defence = shape(b, i, other(side))
+    const move = { i, score: attack + defence * 0.88 }
+    if (block) blocks.push(move)
+    else if (
+      directions.some(([dx, dy]) =>
+        [-1, 1].some((sign) => b[index((i % 15) + dx * sign, Math.floor(i / 15) + dy * sign)]),
+      )
+    )
+      moves.push(move)
+  }
+  check()
+  return (blocks.length ? blocks : moves).sort((a, b) => b.score - a.score).slice(0, 10)
+}
 export function choose(
   { board, turn, rule, level }: Task,
   rng = Math.random,
@@ -46,33 +77,9 @@ export function choose(
     if (now() >= deadline) throw timeout
   }
   let best = b.indexOf(null)
-  // Sweep the whole board for immediate threats before pruning any moves.
-  function rank(side: Side, root = false) {
-    const moves: { i: number; score: number }[] = [],
-      blocks: typeof moves = []
-    for (let i = 0; i < 225; i++) {
-      check()
-      if (b[i]) continue
-      if (wins(b, i, side, rule).length) return [{ i, score: mate }]
-      const block = wins(b, i, other(side), rule).length
-      if (block && root && !blocks.length) best = i
-      const attack = shape(b, i, side),
-        defence = shape(b, i, other(side))
-      const move = { i, score: attack + defence * 0.88 }
-      if (block) blocks.push(move)
-      else if (
-        directions.some(([dx, dy]) =>
-          [-1, 1].some((sign) => b[index((i % 15) + dx * sign, Math.floor(i / 15) + dy * sign)]),
-        )
-      )
-        moves.push(move)
-    }
-    check()
-    return (blocks.length ? blocks : moves).sort((a, b) => b.score - a.score).slice(0, 10)
-  }
   function search(side: Side, depth: number, alpha: number, beta: number, ply: number): number {
     check()
-    const moves = rank(side)
+    const moves = rank(b, side, rule, check)
     if (!moves.length) return 0
     if (moves[0].score === mate) return mate - ply
     if (!depth) return moves[0].score
@@ -88,7 +95,7 @@ export function choose(
     return value
   }
   try {
-    const moves = rank(turn, true)
+    const moves = rank(b, turn, rule, check, (i) => (best = i))
     if (!moves.length) return best
     best = moves[0].i
     if (moves.length === 1) return best
