@@ -33,9 +33,38 @@ async function create(browser: Browser, n: number) {
   for (const p of pages) await expect(p.locator('.identity')).toContainText('Vòng 1/')
   return { pages, errors }
 }
+const names = ['Minh', 'Linh', 'Tuấn', 'An']
+// Whoever joined earlier shows rock and the opponent scissors, so the earlier one opens.
+async function toss(pages: Page[]) {
+  for (const [i, p] of pages.entries()) {
+    await expect(p.locator('.say')).toContainText('Chọn kéo, búa hoặc bao', { timeout: 18000 })
+    const foe = names.indexOf(
+      (await p.locator('figcaption').last().innerText()).split('\n')[0]!.trim(),
+    )
+    expect(foe).toBeGreaterThanOrEqual(0)
+    await button(p, i < foe ? 'Búa' : 'Kéo').click()
+  }
+  for (const p of pages) await expect(p.locator('.say')).toContainText('Búa thắng Kéo')
+  for (const p of pages) await expect(p.locator('.toss')).toHaveCount(0, { timeout: 6000 })
+}
 test('online duel, reload and win', async ({ browser }) => {
   const { pages, errors } = await create(browser, 2)
   const [a, b] = pages
+  await expect(a.locator('.identity')).not.toContainText('cầm')
+  // A draw, then a hand that stays hidden, also across a reload.
+  for (const p of pages) await button(p, 'Bao').click()
+  for (const p of pages) await expect(p.locator('.say')).toContainText('Cùng ra Bao, hòa!')
+  await button(b, 'Kéo').click()
+  await expect(b.locator('.say')).toContainText('Chờ Minh')
+  await expect(a.locator('figure').last()).toContainText('Đã chọn')
+  await expect(a.locator('.duel')).not.toContainText('Kéo')
+  await b.reload()
+  await expect(b.locator('.say')).toContainText('Chờ Minh', { timeout: 18000 })
+  await button(a, 'Búa').click()
+  await expect(a.locator('.say')).toHaveText('Búa thắng Kéo. Bạn cầm X, đi trước!')
+  await expect(b.locator('.say')).toHaveText('Búa thắng Kéo. Minh cầm X, đi trước.')
+  for (const p of pages) await expect(p.locator('.toss')).toHaveCount(0, { timeout: 6000 })
+  await expect(a.locator('.identity')).toContainText('cầm X')
   const [x, o] = (await a.locator('.identity').innerText()).includes('cầm X') ? [a, b] : [b, a]
   const turn = (p: Page) => p.locator('h1')
   await expect(turn(x)).toContainText('Lượt bạn')
@@ -75,9 +104,12 @@ test('online duel, reload and win', async ({ browser }) => {
 })
 test('four simultaneous sessions, two Swiss rounds', async ({ browser }) => {
   const { pages, errors } = await create(browser, 4)
+  await shot(pages[1], 'toss')
+  await toss(pages)
   await shot(pages[1], 'mobile')
   await shot(pages[2], 'match')
   for (let i = 1; i <= 2; i++) {
+    if (i === 2) await toss(pages)
     for (const p of pages) {
       await expect(p.locator('.identity')).toContainText('Vòng ' + i + '/2', { timeout: 18000 })
       if ((await p.locator('.identity').innerText()).includes('cầm O')) {

@@ -11,7 +11,15 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
-import { act, tick, type Action, type Room, type Entry, type Snapshot } from '../src/game/swiss.ts'
+import {
+  act,
+  tick,
+  view,
+  type Action,
+  type Room,
+  type Entry,
+  type Snapshot,
+} from '../src/game/swiss.ts'
 
 type State = { room: Room; keys: Record<string, string>; updated: number }
 type Session = State & { connections: Map<string, string> }
@@ -72,7 +80,12 @@ export function attach(
     }
     const online = [...connections.keys()]
     for (const [me, sid] of connections)
-      io.to(sid).emit('state', { room, online, me, now: Date.now() } satisfies Snapshot)
+      io.to(sid).emit('state', {
+        room: view(room, me),
+        online,
+        me,
+        now: Date.now(),
+      } satisfies Snapshot)
   }
   function remove(s: Session, id: string) {
     const sid = s.connections.get(id)

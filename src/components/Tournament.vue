@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Trophy, Copy, ArrowLeft, Users, Radio, LogIn, Plus, Play } from '@lucide/vue'
 import { useOnline, directMode } from '../stores/online'
-import { table, maxRounds, suggested, type Match } from '../game/swiss'
+import { table, maxRounds, suggested, tossing, type Match } from '../game/swiss'
 import type { Rule } from '../game/engine'
 const net = useOnline()
 const localHost = location.hostname
@@ -36,6 +36,7 @@ async function copy() {
   }
 }
 function outcome(m: Match) {
+  if (tossing(m)) return 'Đang oẳn tù tì'
   if (!m.result) return m.moves.length + ' nước'
   if (m.result === 'draw') return 'Hòa'
   return (
@@ -176,8 +177,12 @@ function outcome(m: Match) {
               <option v-for="i in net.round" :key="i" :value="i">Vòng {{ i }}</option>
             </select></label
           >
-          <div class="pair" v-for="m in page?.games" :key="m.X">
-            <b class="X">X</b> {{ net.player(m.X) }} · <b class="O">O</b> {{ net.player(m.O) }}
+          <div class="pair" v-for="(m, i) in page?.games" :key="i">
+            <template v-if="tossing(m)">{{ net.player(m.X) }} – {{ net.player(m.O) }}</template>
+            <template v-else
+              ><b class="X">X</b> {{ net.player(m.X) }} · <b class="O">O</b>
+              {{ net.player(m.O) }}</template
+            >
             <p>{{ outcome(m) }}</p>
           </div>
           <p v-if="page?.bye">{{ net.player(page.bye) }} nghỉ · +1 điểm</p>
@@ -221,8 +226,8 @@ function outcome(m: Match) {
             </tbody>
           </table>
           <p>
-            Thắng 1 điểm, hòa 0,5 điểm, bại 0 điểm. Lẻ người thì một người nghỉ và nhận 1 điểm. Hết
-            giờ mỗi nước sẽ thua ván đó.
+            Oẳn tù tì trước mỗi ván, người thắng cầm X và đi trước. Thắng 1 điểm, hòa 0,5 điểm, bại
+            0 điểm. Lẻ người thì một người nghỉ và nhận 1 điểm. Hết giờ mỗi nước sẽ thua ván đó.
           </p>
           <p>
             Ưu tiên ghép người gần điểm, tránh gặp lại. Khi bằng điểm, xét tổng điểm đối thủ (BH),

@@ -29,6 +29,7 @@ test('start, audio, help, camera fallback and storage', async ({ page }) => {
     }
   })
   await button(page, 'Hai người').click()
+  await button(page, 'Người 1').click()
   await button(page, 'Bắt đầu chơi').click()
   await page.locator('.flat button').first().click()
   await expect(page.getByRole('alert')).toContainText('Không thể lưu')
@@ -44,6 +45,7 @@ test('complete bot game and continue after terminal', async ({ page }) => {
   await button(page, '2D').click()
   await button(page, 'Dễ').click()
   await button(page, 'Tự do').click()
+  await button(page, 'X').click()
   await button(page, 'Bắt đầu chơi').click()
   const heading = page.locator('h1')
   const cells = page.locator('.flat button')

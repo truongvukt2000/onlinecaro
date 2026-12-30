@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 test('PvP keyboard', async ({ page }) => {
   await page.goto('./')
   await page.getByText('Hai người', { exact: true }).first().click()
+  await page.getByText('Người 1', { exact: true }).click()
   await page.getByText('2D', { exact: true }).click()
   await page.getByText('Bắt đầu chơi').click()
   const cells = page.locator('.flat button')

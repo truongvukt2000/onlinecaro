@@ -1,6 +1,24 @@
 import { test, expect } from 'vitest'
-import { act, table, pair, tick, maxRounds, suggested, type Room } from '../../src/game/swiss'
+import {
+  act,
+  table,
+  pair,
+  tick,
+  maxRounds,
+  suggested,
+  revealTime,
+  type Room,
+} from '../../src/game/swiss'
 import { filled } from '../fixture'
+// Let the seats from the pairing stand, so each test knows who has X.
+function toss(room: Room, now: number) {
+  const round = room.rounds.length
+  for (const m of room.rounds.at(-1)!.games) {
+    expect(act(room, m.X, { type: 'hand', round, n: 1, hand: 'rock' }, now)).toBe(true)
+    expect(act(room, m.O, { type: 'hand', round, n: 1, hand: 'scissors' }, now)).toBe(true)
+  }
+  return now + revealTime
+}
 function setup(n: number): Room {
   const room: Room = {
     code: 'ABCDEF',
@@ -44,6 +62,7 @@ test.each([2, 3, 4, 5, 7, 8, 9, 15, 16])('complete Swiss field %i', (n) => {
 test('equal score first, timeouts, stale moves and Buchholz', () => {
   const room = setup(4)
   const [a, b] = room.rounds[0].games
+  toss(room, 100 - revealTime)
   const move = { type: 'move', round: 1, ply: 0, i: 112 } as const
   expect(act(room, a.O, move, 200)).toBe(false)
   expect(act(room, a.X, move, 200)).toBe(true)
@@ -55,6 +74,7 @@ test('equal score first, timeouts, stale moves and Buchholz', () => {
   expect(a.result).toBe('X')
   tick(room, 42200)
   const second = room.rounds[1].games
+  toss(room, 42200 - revealTime)
   expect(second.some((m) => [m.X, m.O].includes(a.X) && [m.X, m.O].includes(b.O))).toBe(true)
   expect(act(room, second[0].X, move, 42201)).toBe(false)
   tick(room, 72200)
@@ -67,6 +87,7 @@ test('equal score first, timeouts, stale moves and Buchholz', () => {
 test('draw verified on server', () => {
   const room = setup(2),
     game = room.rounds[0].games[0]
+  toss(room, 100)
   filled().forEach(({ i, side }, ply) =>
     expect(act(room, game[side], { type: 'move', round: 1, i, ply }, 200 + ply)).toBe(true),
   )

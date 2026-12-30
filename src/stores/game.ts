@@ -5,7 +5,13 @@ import { decode, key, type Save } from '../persistence/save'
 import type { Reply, Request } from '../ai/search'
 
 export const useGame = defineStore('game', () => {
-  const config = ref<Config>({ mode: 'bot', rule: 'five', human: 'X', level: 'medium' })
+  const config = ref<Config>({
+    mode: 'bot',
+    rule: 'five',
+    human: 'X',
+    level: 'medium',
+    toss: true,
+  })
   const history = ref<Move[]>([])
   const position = computed(() => replay(history.value, config.value.rule))
   const active = ref(false),

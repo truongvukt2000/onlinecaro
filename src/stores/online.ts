@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, onScopeDispose } from 'vue'
 import { defineStore } from 'pinia'
 import { io } from 'socket.io-client'
 import { current, seat, type Action, type Entry, type Snapshot } from '../game/swiss'
+import type { Hand } from '../game/toss'
 import { replay, type Side } from '../game/engine'
 import { cloud } from '../network/cloud'
 import type { Link, Sink } from '../network/protocol'
@@ -37,10 +38,16 @@ export const useOnline = defineStore('online', () => {
   const active = computed(() => !!game.value && show.value)
   const history = computed(() => game.value?.moves ?? [])
   const position = computed(() => replay(history.value, room.value?.rule ?? 'five'))
+  // Decided hands stay on show for a moment before the board appears.
+  const toss = computed(() => {
+    const m = game.value
+    if (!m?.toss || m.result || m.moves.length) return
+    return !m.toss.until || now.value < m.toss.until ? m.toss : undefined
+  })
   const phase = computed(() =>
     game.value?.result
       ? 'ended'
-      : !connected.value || pending.value || side.value !== position.value.turn
+      : toss.value || !connected.value || pending.value || side.value !== position.value.turn
         ? 'waiting'
         : 'playing',
   )
@@ -118,13 +125,16 @@ export const useOnline = defineStore('online', () => {
   function send(a: Action) {
     if (!connected.value || pending.value) return
     message.value = ''
-    if (a.type === 'move') pending.value = true
+    if (a.type === 'move' || a.type === 'hand') pending.value = true
     if (roomsUrl || directMode) peer?.send(a)
     else socket.emit('action', a)
   }
   function put(i: number) {
     if (phase.value === 'playing')
       send({ type: 'move', round: round.value, ply: history.value.length, i })
+  }
+  function hand(hand: Hand) {
+    if (toss.value) send({ type: 'hand', round: round.value, n: toss.value.n, hand })
   }
   function resign() {
     if (confirm('Nhận thua ván này? Bạn vẫn tham gia các vòng sau.'))
@@ -256,6 +266,7 @@ export const useOnline = defineStore('online', () => {
     history,
     position,
     phase,
+    toss,
     duration,
     now,
     connected,
@@ -267,6 +278,7 @@ export const useOnline = defineStore('online', () => {
     join,
     leave,
     put,
+    hand,
     resign,
     send,
   }

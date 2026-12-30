@@ -1,11 +1,22 @@
 import { other, play, replay, type Move, type Side, type Rule } from './engine.ts'
+import { beats, hands, type Hand } from './toss.ts'
 
 export type Player = { id: string; name: string }
+// Rock, paper, scissors before the first move. Attempts are numbered so that a late
+// hand cannot count for the next one.
+export type Toss = {
+  n: number
+  picks: Partial<Record<Side, Hand>>
+  tied?: Hand
+  ready?: boolean // snapshots only: the opponent has chosen
+  until?: number // decided: the hands stay on show until then
+}
 export type Match = {
   X: string
   O: string
   moves: Move[]
   deadline: number
+  toss?: Toss
   result?: Side | 'draw'
   reason?: 'line' | 'full' | 'time' | 'resign'
 }
@@ -23,18 +34,38 @@ export type Room = {
 export type Snapshot = { room: Room; online: string[]; me: string; now: number }
 export type Action =
   | { type: 'start'; limit: number }
+  | { type: 'hand'; round: number; n: number; hand: Hand }
   | { type: 'move'; round: number; ply: number; i: number }
   | { type: 'resign'; round: number }
   | { type: 'leave' }
   | { type: 'remove'; id: string }
 export type Entry = { name: string; code?: string; token?: string; rule: Rule; seconds: number }
 export const capacity = 16
+export const tossTime = 15000
+export const revealTime = 3000
+export const maxTosses = 5
 export const maxRounds = (n: number) => (n < 2 ? 0 : n % 2 ? n : n - 1)
 export const suggested = (n: number) =>
   Math.min(maxRounds(n), Math.ceil(Math.log2(Math.max(2, n))) + (n >= 8 ? 1 : 0))
 export const current = (room: Room) => room.rounds.at(-1)
 export const seat = (m: Match, id: string): Side | undefined =>
   m.X === id ? 'X' : m.O === id ? 'O' : undefined
+export const tossing = (m: Match) => (m.toss && !m.toss.until && !m.result ? m.toss : undefined)
+
+// What one player may see: an opponent's hand stays secret until both have chosen.
+export function view(room: Room, me: string): Room {
+  const round = current(room)
+  if (!round?.games.some(tossing)) return room
+  const games = round.games.map((m) => {
+    const t = tossing(m)
+    if (!t) return m
+    const side = seat(m, me)
+    const mine = side && t.picks[side]
+    const picks = mine ? { [side]: mine } : {}
+    return { ...m, toss: { ...t, picks, ready: !!side && !!t.picks[other(side)] } }
+  })
+  return { ...room, rounds: [...room.rounds.slice(0, -1), { ...round, games }] }
+}
 export function table(room: Room) {
   const rows = room.players.map((p, seed) => ({
     ...p,
@@ -134,10 +165,26 @@ export function pair(room: Room, now: number): Round {
       X: swap ? b.id : a.id,
       O: swap ? a.id : b.id,
       moves: [],
-      deadline: now + room.seconds * 1000,
+      deadline: now + tossTime,
+      toss: { n: 1, picks: {} },
     })
   }
   return round
+}
+// The winner takes X, which moves first. Someone who did not choose in time loses the
+// toss. With no hands at all, or too many draws, the seats from the pairing stand.
+function decide(room: Room, m: Match, t: Toss, now: number) {
+  const { X, O } = t.picks
+  if (X && X === O && t.n < maxTosses) {
+    m.toss = { n: t.n + 1, picks: {}, tied: X }
+    m.deadline = now + tossTime
+    return
+  }
+  const swap = O && (!X || beats(O, X))
+  if (swap) [m.X, m.O] = [m.O, m.X]
+  const until = now + revealTime
+  m.toss = { n: t.n, picks: swap ? { X: O, O: X } : t.picks, until }
+  m.deadline = until + room.seconds * 1000
 }
 function settle(room: Room, now: number) {
   if (current(room)?.games.every((m) => m.result)) {
@@ -157,8 +204,12 @@ export function tick(room: Room, now: number) {
   let changed = false
   for (const m of r.games)
     if (!m.result && now >= m.deadline) {
-      m.result = m.moves.length % 2 ? 'X' : 'O'
-      m.reason = 'time'
+      const t = tossing(m)
+      if (t) decide(room, m, t, now)
+      else {
+        m.result = m.moves.length % 2 ? 'X' : 'O'
+        m.reason = 'time'
+      }
       changed = true
     }
   if (changed) settle(room, now)
@@ -167,7 +218,7 @@ export function tick(room: Room, now: number) {
 export function act(room: Room, id: string, a: Action, now: number) {
   if (
     !a ||
-    (a.type !== 'move' && a.type !== 'resign') ||
+    (a.type !== 'move' && a.type !== 'resign' && a.type !== 'hand') ||
     room.finished ||
     a.round !== room.rounds.length
   )
@@ -175,11 +226,18 @@ export function act(room: Room, id: string, a: Action, now: number) {
   const m = current(room)?.games.find((g) => seat(g, id))
   if (!m || m.result || now >= m.deadline) return false
   const side = seat(m, id)!
+  const t = tossing(m)
+  if (a.type === 'hand') {
+    if (!t || a.n !== t.n || t.picks[side] || !hands.includes(a.hand)) return false
+    t.picks[side] = a.hand
+    if (t.picks[other(side)]) decide(room, m, t, now)
+    return true
+  }
   if (a.type === 'resign') {
     m.result = other(side)
     m.reason = 'resign'
   } else {
-    if (a.ply !== m.moves.length) return false
+    if (t || a.ply !== m.moves.length) return false
     const p = replay(m.moves, room.rule)
     const move: Move = { side, i: a.i }
     const next = play(p, move, room.rule)

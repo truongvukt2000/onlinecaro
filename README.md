@@ -9,10 +9,10 @@ Bàn 15 × 15, giao diện tiếng Việt. Chơi giải Thụy Sĩ online, đấ
 1. Chọn **Giải Thụy Sĩ online → Tạo phòng**. Nhập tên hiển thị, chọn luật và thời gian mỗi nước (30, 60 hoặc 90 giây).
 2. Bấm **Mở phòng**, sao chép liên kết và gửi cho bạn bè. Khách mở liên kết, nhập tên và chọn **Tham gia**, hoặc dùng **Vào phòng** với mã 6 ký tự. Mỗi người dùng một trình duyệt hoặc hồ sơ riêng.
 3. Khi có 2–16 người đã kết nối, chủ phòng chọn số vòng và bấm **Bắt đầu giải**. Hai người chơi một ván. Giải 16 người mặc định 5 vòng.
-4. X đi trước. Đồng hồ tính lại sau từng nước. Hết giờ hoặc đầu hàng thì thua ván đó. Không hoàn tác trong giải. Có thể xem xếp hạng khi đang chơi, đồng hồ vẫn chạy.
+4. Trước mỗi ván, hai người oẳn tù tì trong 15 giây. Ai thắng cầm X và đi trước. Hòa thì ra lại, ai chưa kịp chọn thì đối thủ đi trước. Đồng hồ tính lại sau từng nước. Hết giờ hoặc đầu hàng thì thua ván đó. Không hoàn tác trong giải. Có thể xem xếp hạng khi đang chơi, đồng hồ vẫn chạy.
 5. Khi tất cả bàn đã xong, vòng kế tiếp tự bắt đầu sau 12 giây. Xem **Kết quả giải** để biết người vô địch, điểm và lịch ghép cặp từng vòng.
 
-Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng số lượt X/O. Nếu lẻ người, ưu tiên người chưa nghỉ, ở nhóm cuối bảng. Thắng hoặc nghỉ được 1 điểm, hòa 0,5, thua 0. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm. Đây là quy ước của game.
+Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng số lượt X/O. Nếu oẳn tù tì hòa 5 lần hoặc không ai ra tay, ván giữ quân X/O theo lượt ghép này. Nếu lẻ người, ưu tiên người chưa nghỉ, ở nhóm cuối bảng. Thắng hoặc nghỉ được 1 điểm, hòa 0,5, thua 0. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm. Đây là quy ước của game.
 
 **Trên GitHub Pages**, phòng chạy trên Cloudflare nên người chơi có thể ở các mạng khác nhau. Máy chủ giữ trạng thái, đồng hồ và kiểm tra từng nước đi. Nếu mất kết nối, game tự vào lại, hoặc mở lại đúng link bằng trình duyệt cũ. Vé vào lại nằm trong localStorage, xóa dữ liệu trang có thể làm mất ghế. Phòng tự xóa sau 24 giờ không hoạt động.
 
@@ -44,7 +44,8 @@ Playwright tự phục vụ `dist/` trên 127.0.0.1 cổng 4183. Cần để tr�
 
 ## Chơi một ván
 
-- Chọn chế độ, luật và góc nhìn trên màn hình có bàn minh họa. Đấu máy cho chọn quân và độ khó. X đi trước, máy mở giữa bàn khi bạn chọn O.
+- Chọn chế độ, luật và góc nhìn trên màn hình có bàn minh họa. Đấu máy cho chọn độ khó.
+- **Ai đi trước**: mặc định oẳn tù tì, ai thắng cầm X và đi trước. Hai người dùng chung máy thì chọn lần lượt, lựa chọn của Người 1 được giấu đến khi Người 2 chọn xong. Muốn bỏ qua, chọn thẳng X hoặc O khi đấu máy, hoặc Người 1 khi chơi hai người. Khi máy cầm X, máy mở giữa bàn.
 - Mèo X và Thỏ O cho biết lượt hiện tại và ăn mừng khi thắng. Đặt quân trực tiếp trên bàn cờ.
 - Desktop mặc định nhìn nghiêng. Rê chuột xem ô, nhấp để đi, kéo để xoay. Dùng nút mũi tên tròn dưới bàn để đặt lại camera. Chọn **Trên cao** hoặc **2D** bất cứ lúc nào.
 - Màn hình cảm ứng hoặc cửa sổ mở ở chiều rộng dưới 700 px mặc định nhìn từ trên. Trên màn hình cảm ứng, chạm để chọn, chạm ô khác để sửa rồi nhấn **Đặt quân**. Kính lúp phóng to bàn, khi đó có thể cuộn để xem các vùng khác. Ở 2D, Tab vào bàn, dùng mũi tên và Enter hoặc phím cách.
@@ -58,7 +59,7 @@ Playwright tự phục vụ `dist/` trên 127.0.0.1 cổng 4183. Cần để tr�
 
 | Đường dẫn | Trách nhiệm |
 | --- | --- |
-| `src/game` | Engine TypeScript thuần, kiểm tra luật, phát lại và vị trí hoàn tác |
+| `src/game` | Engine TypeScript thuần, kiểm tra luật, phát lại, vị trí hoàn tác, ghép cặp và oẳn tù tì |
 | `src/components`, `src/App.vue`, `src/style.css` | Vue 3, hai bàn, menu, lượt, kết quả và cài đặt |
 | `src/rendering` | Three.js, camera trực giao, raycasting, hình học dùng lại và dựng hình khi có thay đổi |
 | `src/stores`, `src/persistence` | Pinia, vòng đời worker, xác thực cấu hình và phát lại lịch sử |

@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
-import { act, current, tick, type Action, type Entry, type Room } from '../src/game/swiss.ts'
+import { act, current, tick, view, type Action, type Entry, type Room } from '../src/game/swiss.ts'
 import { alphabet, checkName, startTournament } from '../src/game/lobby.ts'
 import type { Packet, Reply } from '../src/network/protocol.ts'
 
@@ -189,7 +189,7 @@ export class CaroRoom extends DurableObject<Env> {
     const online = [...live.keys()]
     const now = Date.now()
     for (const [me, ws] of live)
-      post(ws, { type: 'state', snapshot: { room: s.room, online, me, now } })
+      post(ws, { type: 'state', snapshot: { room: view(s.room, me), online, me, now } })
   }
 
   private save(except?: WebSocket) {
