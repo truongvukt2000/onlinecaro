@@ -3,13 +3,32 @@ import {
   capacity,
   current,
   finalRound,
+  isFormat,
   maxRounds,
   pair,
   spectator,
   viewerLimit,
+  type Entry,
+  type Format,
   type Room,
 } from './swiss.ts'
 export const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export function createRoom(code: string, entry: Entry): Room | undefined {
+  const { rule, seconds, format = 'standard' } = entry
+  if (!['five', 'free'].includes(rule) || ![30, 60, 90].includes(seconds) || !isFormat(format))
+    return
+  return {
+    code,
+    format,
+    rule,
+    seconds,
+    players: [],
+    rounds: [],
+    limit: 0,
+    finished: false,
+    open: entry.open === true,
+  }
+}
 export function checkName(value: unknown, room?: Room) {
   const name = typeof value === 'string' ? value.trim().normalize() : ''
   if (!name || name.length > 20 || /[\p{Cc}\p{Cf}]/u.test(name))
@@ -71,6 +90,7 @@ export const headcount = (people: number, bots: number) =>
 // The public list only displays the host's name while the room is waiting.
 export type Listing = {
   code: string
+  format?: Format
   host?: string
   rule: Rule
   seconds: number
@@ -89,6 +109,7 @@ export function listing(room: Room, online: number): Listing | undefined {
   return {
     code,
     host,
+    format: room.format,
     rule,
     seconds,
     people: players.length - bots,

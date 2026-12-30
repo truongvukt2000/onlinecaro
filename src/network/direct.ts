@@ -4,6 +4,7 @@ import {
   addBot,
   alphabet,
   checkName,
+  createRoom,
   dropPlayer,
   present,
   startTournament,
@@ -146,15 +147,9 @@ export function direct(entry: Entry, reply: Sink, interrupted: (s: string) => vo
   if (!entry.code) {
     const code = Array.from({ length: 6 }, () => alphabet[pick(32)]).join('')
     const owner = crypto.randomUUID()
-    const room: Room = {
-      code,
-      players: [{ id: owner, name: checkName(entry.name) }],
-      seconds: entry.seconds,
-      rule: entry.rule,
-      rounds: [],
-      limit: 0,
-      finished: false,
-    }
+    const room = createRoom(code, entry)
+    if (!room) throw Error('Cấu hình không hợp lệ.')
+    room.players.push({ id: owner, name: checkName(entry.name) })
     data = { owner, room, keys: { [owner]: crypto.randomUUID() } }
   } else if (entry.token) {
     try {

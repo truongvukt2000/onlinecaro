@@ -2,7 +2,7 @@ import { test, expect, type Page, type Browser } from '@playwright/test'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const shot = (p: Page, name: string) =>
   p.screenshot({ path: 'docs/screenshots/online-' + name + '.png', fullPage: true })
-async function create(browser: Browser, n: number) {
+async function create(browser: Browser, n: number, preset?: 'BO1' | 'BO3') {
   const pages: Page[] = []
   const errors: string[] = []
   let link = ''
@@ -19,6 +19,8 @@ async function create(browser: Browser, n: number) {
       await button(p, '2D').click()
       await button(p, 'Giải Thụy Sĩ online').click()
       await p.getByLabel('Hiện phòng trong danh sách').uncheck()
+      await expect(p.getByRole('radio', { name: 'Mặc định' })).toBeChecked()
+      if (preset) await p.getByRole('radio', { name: preset }).check()
     }
     await p.getByLabel('Tên của bạn').fill(name)
     await button(p, link ? 'Tham gia' : 'Mở phòng').click()
@@ -28,11 +30,22 @@ async function create(browser: Browser, n: number) {
   }
   const host = pages[0]!
   await expect(host.locator('.person')).toHaveCount(n)
-  if (n === 4) await shot(host, 'lobby')
-  for (const p of pages.slice(1)) await expect(button(p, 'Bắt đầu giải')).toHaveCount(0)
+  if (n === 4 && !preset) await shot(host, 'lobby')
+  if (preset && n > 2) await host.getByLabel('Số vòng').selectOption('1')
+  for (const p of pages.slice(1)) {
+    await expect(button(p, 'Bắt đầu giải')).toHaveCount(0)
+    await expect(p.getByRole('radio')).toHaveCount(0)
+    if (preset) await expect(p.locator('.format')).toContainText(preset)
+  }
   await button(host, 'Bắt đầu giải').click()
   for (const p of pages)
-    await expect(p.locator('.series')).toContainText(n === 2 ? 'Chung kết · BO5' : 'Vòng 1/2 · BO3')
+    await expect(p.locator('.series')).toContainText(
+      n === 2
+        ? 'Chung kết · ' + (preset ?? 'BO5')
+        : preset
+          ? 'Vòng 1/1 · ' + preset
+          : 'Vòng 1/2 · BO3',
+    )
   return { pages, errors }
 }
 const names = ['Minh', 'Linh', 'Tuấn', 'An']
@@ -52,6 +65,116 @@ async function toss(pages: Page[]) {
 async function resign(p: Page) {
   p.once('dialog', (d) => d.accept())
   await button(p, 'Đầu hàng').click()
+}
+
+test('direct BO1 win, keep the room, switch to BO3 and restore the standard format', async ({
+  browser,
+}) => {
+  test.setTimeout(95000)
+  const { pages, errors } = await create(browser, 2, 'BO1')
+  const [host, guest] = pages
+  const invite = host.url()
+  await toss(pages)
+  for (const p of pages) {
+    await button(p, '2D').click()
+    await expect(p.locator('.competitor').first().locator('.pips i')).toHaveCount(1)
+  }
+  for (const [ply, cell] of [110, 95, 111, 96, 112, 97, 113, 98, 114].entries()) {
+    const p = pages[ply % 2]
+    await expect(p.locator('h1')).toContainText('Lượt bạn')
+    await p.locator('.flat button').nth(cell).click()
+    const put = button(p, ply % 2 ? 'Đặt quân O' : 'Đặt quân X')
+    if (await put.count()) await put.click()
+  }
+  await expect(guest.locator('.flat .win')).toHaveCount(5)
+  await expect(guest.locator('.choice')).toHaveCount(0)
+  await guest.screenshot({
+    path: 'docs/screenshots/online-bo1-win.png',
+    fullPage: true,
+    animations: 'disabled',
+  })
+  for (const p of pages) {
+    await button(p, 'Kết quả giải').click()
+    await expect(p.locator('.champ')).toContainText('Minh')
+    await expect(p.getByLabel('Lịch đấu').locator('option')).toHaveText(['Chung kết BO1'])
+    await expect(p.locator('tbody tr').first().locator('td').last()).toHaveText('1')
+  }
+  await button(host, 'Bắt đầu lại').click()
+  await expect(host.getByRole('radio', { name: 'BO1' })).toBeChecked()
+  await expect(guest.locator('.format')).toHaveText('Vào thẳng chung kết BO1')
+  const viewer = await browser.newPage()
+  await viewer.goto(invite.replace('#', '#watch/'))
+  await expect(viewer.locator('.format')).toContainText('BO1')
+  await expect(viewer.getByRole('radio')).toHaveCount(0)
+  await host.setViewportSize({ width: 360, height: 740 })
+  await host.getByRole('radio', { name: 'BO3' }).check()
+  for (const p of [...pages, viewer])
+    await expect(p.locator('.format')).toHaveText('Vào thẳng chung kết BO3')
+  await host.reload()
+  await expect(host.getByRole('radio', { name: 'BO3' })).toBeChecked({ timeout: 16000 })
+  await expect(host.getByLabel('Liên kết mời')).toHaveValue(invite)
+  expect(await host.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  await shot(host, 'format-duel')
+  await button(host, 'Bắt đầu giải').click()
+  for (const p of [...pages, viewer])
+    await expect(p.locator('.series')).toContainText('Chung kết · BO3')
+  await toss(pages)
+  await resign(guest)
+  await button(guest, 'Đi trước').click()
+  await expect(guest.locator('.series')).toContainText('Ván 2')
+  await resign(guest)
+  await button(host, 'Kết quả giải').click()
+  await expect(host.locator('tbody tr').first().locator('td').last()).toHaveText('2')
+  await button(host, 'Bắt đầu lại').click()
+  await expect(host.getByRole('radio', { name: 'BO3' })).toBeChecked()
+  await host.getByRole('radio', { name: 'Mặc định' }).check()
+  await expect(viewer.locator('.format')).toHaveText('Vào thẳng chung kết BO5')
+  await button(host, 'Bắt đầu giải').click()
+  await expect(guest.locator('.series')).toContainText('Chung kết · BO5')
+  for (const p of [...pages, viewer]) await p.close()
+  expect(errors).toEqual([])
+})
+
+for (const preset of ['BO1', 'BO3'] as const) {
+  test(preset + ' in Swiss, schedule, countdown and top-two final', async ({ browser }) => {
+    test.setTimeout(95000)
+    const { pages, errors } = await create(browser, 4, preset)
+    await toss(pages)
+    const lose = async (p: Page) => {
+      await resign(p)
+      if (preset === 'BO3') {
+        await button(p, 'Đi sau').click()
+        await expect(p.locator('.series')).toContainText('Ván 2')
+        await resign(p)
+      }
+    }
+    for (const p of pages)
+      if ((await p.locator('.identity').innerText()).includes('cầm O')) await lose(p)
+    const host = pages[0]
+    await expect(host.getByText('Chung kết ' + preset + ' sau', { exact: false })).toBeVisible()
+    await button(host, 'Xếp hạng').click()
+    await expect(host.getByLabel('Lịch đấu').locator('option')).toHaveText(['Vòng 1 · ' + preset])
+    await expect(host.locator('.league-grid')).toContainText('Chung kết ' + preset + ' sau')
+    const finalists: Page[] = []
+    for (const p of pages) {
+      await expect(p.locator('.series')).toContainText('Chung kết · ' + preset, { timeout: 19000 })
+      if (await button(p, 'Búa').count()) finalists.push(p)
+    }
+    expect(finalists).toHaveLength(2)
+    await button(finalists[0], 'Búa').click()
+    await button(finalists[1], 'Kéo').click()
+    await expect(finalists[0].locator('.toss')).toHaveCount(0, { timeout: 6500 })
+    await lose(finalists[1])
+    await button(host, 'Kết quả giải').click()
+    await expect(host.locator('.champ')).toContainText(names[pages.indexOf(finalists[0])])
+    await expect(host.getByLabel('Lịch đấu').locator('option')).toHaveText([
+      'Vòng 1 · ' + preset,
+      'Chung kết ' + preset,
+    ])
+    if (preset === 'BO3') await shot(host, 'bo3-finals')
+    for (const p of pages) await p.close()
+    expect(errors).toEqual([])
+  })
 }
 
 test('bye and finished players watch the other BO3 and take their own seats next round', async ({

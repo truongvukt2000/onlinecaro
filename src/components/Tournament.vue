@@ -14,10 +14,20 @@ import {
   RotateCcw,
 } from '@lucide/vue'
 import { useOnline, directMode, ticket } from '../stores/online'
-import { capacity, standings, maxRounds, suggested, tossing, type Match } from '../game/swiss'
+import {
+  capacity,
+  standings,
+  maxRounds,
+  suggested,
+  tossing,
+  formatOf,
+  type Format,
+  type Match,
+} from '../game/swiss'
 import { headcount } from '../game/lobby'
 import { levels, type Rule } from '../game/engine'
 import RoomList from './RoomList.vue'
+import FormatPicker from './FormatPicker.vue'
 const net = useOnline()
 const localHost = location.hostname
 const invited = !!net.code
@@ -25,6 +35,7 @@ const name = ref(savedName()),
   joining = ref(!!net.code),
   code = ref(net.code),
   rule = ref<Rule>('five'),
+  format = ref<Format>('standard'),
   seconds = ref(60),
   open = ref(true),
   limit = ref(1)
@@ -39,6 +50,16 @@ const invite = computed(() => location.origin + location.pathname + '#' + net.ro
 const watchLink = computed(() => location.origin + location.pathname + '#watch/' + net.room?.code)
 const copied = ref('')
 const manual = ref('')
+function formatSummary(key: Format = 'standard', seats = 0, rounds?: number) {
+  const { swiss, final } = formatOf(key)
+  if (seats === 2) return 'Vào thẳng chung kết BO' + final
+  if (swiss === final) return 'BO' + swiss + ' cho cả giải, kể cả chung kết'
+  return (rounds ? rounds + ' vòng' : 'Vòng Thụy Sĩ') + ' BO' + swiss + ' · Chung kết BO' + final
+}
+function changeFormat(value: Format) {
+  if (net.host && net.room && !net.round)
+    net.send({ type: 'format', format: value, edition: net.room.edition ?? 0 })
+}
 watch(
   n,
   () => {
@@ -74,6 +95,7 @@ function enter() {
     net.enter({
       name: name.value,
       rule: rule.value,
+      format: format.value,
       seconds: seconds.value,
       open: open.value && !directMode,
     })
@@ -121,8 +143,8 @@ function outcome(m: Match) {
         <div class="eyebrow"><Trophy /> CARO 3D · ONLINE</div>
         <h1>Giải Thụy Sĩ</h1>
         <p>
-          Tối đa 16 người và máy. Đấu BO3 theo vòng Thụy Sĩ, hai người dẫn đầu vào chung kết BO5.
-          Phòng 2 người vào thẳng chung kết.
+          Tối đa 16 người và máy. Hai người dẫn đầu sau các vòng Thụy Sĩ vào chung kết. Phòng 2
+          người vào thẳng chung kết.
         </p>
         <div class="row">
           <button :class="{ on: !joining }" @click="joining = false"><Plus />Tạo phòng</button>
@@ -163,6 +185,8 @@ function outcome(m: Match) {
                 <option v-for="t in [30, 60, 90]" :key="t" :value="t">{{ t }} giây</option>
               </select></label
             >
+            <FormatPicker v-model="format" :disabled="net.pending" />
+            <p class="format" aria-live="polite"><Trophy />{{ formatSummary(format) }}</p>
             <label v-if="!directMode" class="check"
               ><input type="checkbox" v-model="open" />Hiện phòng trong danh sách để ai cũng vào
               được</label
@@ -203,7 +227,7 @@ function outcome(m: Match) {
               net.room.finished
                 ? 'Kết quả chung cuộc'
                 : net.final
-                  ? 'Chung kết · BO5'
+                  ? 'Chung kết · BO' + net.format.final
                   : net.round
                     ? 'Vòng ' + net.round + ' / ' + net.room.limit
                     : 'Phòng chờ'
@@ -246,8 +270,16 @@ function outcome(m: Match) {
                 <option v-for="i in maxRounds(n)" :key="i" :value="i">{{ i }} vòng</option>
               </select></label
             >
-            <p v-if="n === 2" class="format"><Trophy />Vào thẳng chung kết BO5</p>
-            <p v-else-if="n > 2" class="format"><Trophy />{{ limit }} vòng BO3 · Chung kết BO5</p>
+            <FormatPicker
+              :model-value="net.room.format ?? 'standard'"
+              :disabled="!net.connected || net.pending"
+              @update:model-value="changeFormat"
+            />
+          </template>
+          <p class="format" aria-live="polite">
+            <Trophy />{{ formatSummary(net.room.format, n, net.host && n > 2 ? limit : undefined) }}
+          </p>
+          <template v-if="net.host">
             <button
               class="primary"
               :disabled="!net.connected || net.pending || n < 2 || net.snap?.online.length !== n"
@@ -283,7 +315,8 @@ function outcome(m: Match) {
             <p v-if="net.viewer || (net.final && !net.mine)"><Eye /> Bạn đang theo dõi giải.</p>
             <p v-else-if="net.resting" class="rest">Vòng này bạn nghỉ và được cộng 1 điểm.</p>
             <p v-if="net.room.nextAt">
-              {{ net.nextFinal ? 'Chung kết BO5' : 'Vòng tiếp theo' }} sau {{ net.duration }} giây
+              {{ net.nextFinal ? 'Chung kết BO' + net.format.final : 'Vòng tiếp theo' }} sau
+              {{ net.duration }} giây
             </p>
             <p v-else-if="net.mine?.result">Bạn đã đấu xong trận của mình.</p>
             <template v-if="net.waitingPlayer">
@@ -315,8 +348,8 @@ function outcome(m: Match) {
               <option v-for="i in net.round" :key="i" :value="i">
                 {{
                   net.room.rounds[i - 1]?.final
-                    ? 'Chung kết BO5'
-                    : 'Vòng ' + i + (net.room.edition ? ' · BO3' : '')
+                    ? 'Chung kết BO' + net.format.final
+                    : 'Vòng ' + i + (net.room.edition ? ' · BO' + net.format.swiss : '')
                 }}
               </option>
             </select></label
@@ -421,12 +454,22 @@ function outcome(m: Match) {
             Điểm và BH chỉ tính các vòng Thụy Sĩ. Trận chung kết quyết định hạng nhất và nhì.
           </p>
           <p v-else-if="n !== 2">
-            Thắng trận BO3 hoặc nghỉ được 1 điểm. Khi bằng điểm, xét tổng điểm đối thủ (BH), số trận
-            thắng rồi thứ tự bốc thăm. Hai người đứng đầu đấu BO5.
+            Thắng trận BO{{ net.format.swiss }} hoặc nghỉ được 1 điểm. Khi bằng điểm, xét tổng điểm
+            đối thủ (BH), số trận thắng rồi thứ tự bốc thăm. Hai người đứng đầu đấu chung kết BO{{
+              net.format.final
+            }}.
           </p>
           <p>
-            BO3 thắng 2 ván, BO5 thắng 3 ván. Oẳn tù tì ở ván đầu. Sau đó bên thua chọn đi trước
-            hoặc sau. Hòa thì đổi bên và đánh lại.
+            <template v-if="net.format.final === 1">BO1 chỉ cần thắng 1 ván.</template>
+            <template v-else-if="net.format.final === 3">BO3 cần thắng 2 ván.</template>
+            <template v-else>{{
+              n === 2 ? 'BO5 cần thắng 3 ván.' : 'BO3 cần thắng 2 ván, BO5 cần thắng 3 ván.'
+            }}</template>
+            Oẳn tù tì ở ván đầu.
+            <template v-if="net.format.final !== 1"
+              >Bên thua chọn đi trước hoặc sau nếu còn ván tiếp theo.</template
+            >
+            Hòa thì đổi bên và đánh lại.
           </p>
         </aside>
       </div>
@@ -588,6 +631,13 @@ td svg {
 }
 .format {
   color: #ffdc83;
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+.format svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 .rest {
   font-weight: 600;

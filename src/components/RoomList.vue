@@ -3,13 +3,19 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { DoorOpen, Eye, RefreshCw } from '@lucide/vue'
 import { openRooms, ticket } from '../stores/online'
 import { headcount, type Listing } from '../game/lobby'
-import { capacity } from '../game/swiss'
+import { capacity, formatOf } from '../game/swiss'
 defineProps<{ busy: boolean }>()
 defineEmits<{ join: [code: string]; watch: [code: string] }>()
 const rooms = ref<Listing[]>()
 const failed = ref(false)
 const loading = ref(false)
 const seats = (r: Listing) => r.people + r.bots
+function formatLabel(r: Listing) {
+  const { swiss, final } = formatOf(r.format)
+  if (r.final) return 'Chung kết BO' + final
+  if (r.round) return 'Vòng ' + r.round + '/' + r.limit + ' · BO' + swiss
+  return r.code + ' · BO' + swiss + (swiss === final ? '' : ' / BO' + final)
+}
 // Rooms that can be entered now come first, the fullest on top.
 const rank = (r: Listing) => (ticket(r.code) ? 0 : r.round ? 3 : seats(r) >= capacity ? 2 : 1)
 const sorted = computed(() =>
@@ -53,13 +59,7 @@ onBeforeUnmount(() => {
         <div>
           <strong>{{ r.host ? 'Phòng của ' + r.host : 'Phòng ' + r.code }}</strong>
           <span
-            >{{
-              r.host
-                ? r.code + ' · '
-                : r.final
-                  ? 'Chung kết BO5 · '
-                  : 'Vòng ' + r.round + '/' + r.limit + ' · '
-            }}{{ headcount(r.people, r.bots) }} ·
+            >{{ formatLabel(r) }} · {{ headcount(r.people, r.bots) }} ·
             {{ r.rule === 'five' ? 'Caro 5 quân' : 'Tự do' }} · {{ r.seconds }} giây</span
           >
         </div>

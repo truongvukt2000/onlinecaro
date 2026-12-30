@@ -5,6 +5,7 @@ import {
   beforeFinal,
   chooser,
   current,
+  formatOf,
   seat,
   spectator,
   turnKey,
@@ -56,6 +57,7 @@ export const useOnline = defineStore('online', () => {
     entry: Entry | undefined
   let interval: number | undefined
   const room = computed(() => snap.value?.room)
+  const format = computed(() => formatOf(room.value?.format))
   const me = computed(() => snap.value?.me || '')
   const round = computed(() => room.value?.rounds.length || 0)
   const last = computed(() => room.value && current(room.value))
@@ -179,7 +181,7 @@ export const useOnline = defineStore('online', () => {
   function send(a: Action) {
     if (!connected.value || (pending.value && a.type !== 'leave') || viewer.value) return
     message.value = ''
-    if (['move', 'hand', 'choose', 'resign', 'restart', 'start'].includes(a.type))
+    if (['move', 'hand', 'choose', 'resign', 'restart', 'start', 'format'].includes(a.type))
       pending.value = true
     if (roomsUrl || directMode) peer?.send(a)
     else socket.emit('action', a)
@@ -340,6 +342,7 @@ export const useOnline = defineStore('online', () => {
     code,
     snap,
     room,
+    format,
     me,
     round,
     final,

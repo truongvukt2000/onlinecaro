@@ -472,7 +472,8 @@ function goHome() {
           </button>
           <template v-if="net.active">
             <p v-if="net.room?.nextAt" class="prompt">
-              {{ net.nextFinal ? 'Chung kết BO5' : 'Vòng tiếp theo' }} sau {{ net.duration }} giây
+              {{ net.nextFinal ? 'Chung kết BO' + net.format.final : 'Vòng tiếp theo' }} sau
+              {{ net.duration }} giây
             </p>
             <div class="row actions">
               <button
@@ -514,9 +515,14 @@ function goHome() {
         </p>
         <p>Đặt quân vào ô trống để nối hàng ngang, dọc hoặc chéo.</p>
         <p>
-          Giải online đấu BO3 ở vòng Thụy Sĩ. Hai người đứng đầu đấu chung kết BO5. Chỉ oẳn tù tì ở
-          ván đầu mỗi trận, các ván sau bên thua chọn đi trước hoặc đi sau. Bấm Xem để theo dõi trực
-          tiếp.
+          Giải online mặc định đấu BO3 ở vòng Thụy Sĩ và BO5 ở chung kết. Chủ phòng có thể chọn BO1
+          hoặc BO3 cho cả giải. Hai người dẫn đầu vào chung kết. Phòng có hai người đấu thẳng chung
+          kết.
+        </p>
+        <p>
+          BO1, BO3 và BO5 lần lượt cần thắng 1, 2 và 3 ván. Oẳn tù tì ở ván đầu mỗi trận. Nếu còn
+          ván tiếp theo, bên thua chọn đi trước hoặc đi sau. Ván hòa thì đổi bên và đánh lại. Bấm
+          Xem để theo dõi trực tiếp.
         </p>
         <p>
           Caro 5 quân cần đúng 5 quân, không bị đối thủ chặn cả hai đầu. Mép bàn không tính là chặn.

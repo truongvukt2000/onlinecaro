@@ -26,6 +26,7 @@ import {
   addBot,
   alphabet,
   checkName,
+  createRoom,
   dropPlayer,
   listing,
   peopleOnly,
@@ -176,22 +177,12 @@ export function attach(
         }
         if (!s) {
           if (rooms.size >= 300) return reject('Máy chủ đã đủ phòng.')
-          if (!['five', 'free'].includes(e.rule) || ![30, 60, 90].includes(e.seconds))
-            return reject('Cấu hình không hợp lệ.')
           let code = ''
           do {
             code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('')
           } while (rooms.has(code))
-          const room: Room = {
-            code,
-            rule: e.rule,
-            seconds: e.seconds,
-            players: [],
-            rounds: [],
-            limit: 0,
-            finished: false,
-            open: e.open === true,
-          }
+          const room = createRoom(code, e)
+          if (!room) return reject('Cấu hình không hợp lệ.')
           s = { room, keys: {}, connections: new Map() }
           rooms.set(code, s)
         }

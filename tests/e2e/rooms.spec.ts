@@ -130,6 +130,7 @@ test('a person plays a tournament against bots', async ({ browser }) => {
 test('rooms are listed, and one press enters', async ({ browser }) => {
   const [open, hidden] = [unique('Lan'), unique('Kim')]
   const a = await lobby(browser, open)
+  await a.getByRole('radio', { name: 'BO1' }).check()
   await button(a, 'Mở phòng').click()
   await expect(waiting(a)).toBeVisible({ timeout: 15000 })
   await button(a, 'Vừa').click()
@@ -141,6 +142,7 @@ test('rooms are listed, and one press enters', async ({ browser }) => {
   const b = await lobby(browser)
   await expect(row(b, open)).toContainText('1 người, 1 máy', { timeout: 15000 })
   await expect(row(b, open)).toContainText(await code(a))
+  await expect(row(b, open)).toContainText('BO1')
   await expect(row(b, hidden)).toHaveCount(0)
   await expect(b.locator('.rooms')).not.toContainText(await code(secret))
   // Without a name the room is filled in and the name asked for.
@@ -163,6 +165,7 @@ test('rooms are listed, and one press enters', async ({ browser }) => {
   const c = await lobby(browser)
   const running = c.locator('.rooms li', { hasText: await code(b) })
   await expect(running).toContainText('Đang chơi', { timeout: 15000 })
+  await expect(running).toContainText('BO1')
   if (!live) {
     await c.setViewportSize({ width: 360, height: 740 })
     expect(await c.evaluate(() => document.documentElement.scrollWidth)).toBe(360)

@@ -2,10 +2,20 @@ import { other, play, replay, type Level, type Move, type Side, type Rule } from
 import { beats, hands, type Hand } from './toss.ts'
 
 export type Player = { id: string; name: string; bot?: Level }
+export const formats = {
+  standard: { swiss: 3, final: 5 },
+  bo1: { swiss: 1, final: 1 },
+  bo3: { swiss: 3, final: 3 },
+} as const
+export type Format = keyof typeof formats
+export const isFormat = (value: unknown): value is Format =>
+  typeof value === 'string' && Object.hasOwn(formats, value)
+// Rooms created before format selection used BO3 Swiss rounds and a BO5 final.
+export const formatOf = (format: Format = 'standard') => formats[format]
 type Reason = 'line' | 'full' | 'time' | 'resign'
 // Wins move with the player when the two sides swap. Draws are replayed.
 export type Series = {
-  bestOf: 3 | 5
+  bestOf: 1 | 3 | 5
   game: number
   wins: Record<Side, number>
   // Keep the last board visible until the loser chooses the next opener.
@@ -34,6 +44,7 @@ export type Match = {
 export type Round = { games: Match[]; bye?: string; final?: boolean }
 export type Room = {
   code: string
+  format?: Format
   rule: Rule
   seconds: number
   players: Player[]
@@ -49,6 +60,7 @@ export type Snapshot = { room: Room; online: string[]; me: string; now: number; 
 type Turn = { round: number; game?: number; edition?: number }
 export type Action =
   | { type: 'start'; limit: number }
+  | { type: 'format'; format: Format; edition: number }
   | { type: 'restart'; edition: number }
   | (Turn & { type: 'hand'; n: number; hand: Hand })
   | (Turn & { type: 'move'; ply: number; i: number })
@@ -59,6 +71,7 @@ export type Action =
   | { type: 'bot'; level: Level }
 export type Entry = {
   name: string
+  format?: Format
   code?: string
   token?: string
   watch?: boolean
@@ -165,7 +178,7 @@ export function standings(room: Room) {
     [rows[0], rows[1]] = [rows[1]!, rows[0]!]
   return rows
 }
-function match(X: string, O: string, now: number, bestOf?: 3 | 5): Match {
+function match(X: string, O: string, now: number, bestOf?: Series['bestOf']): Match {
   return {
     X,
     O,
@@ -177,13 +190,14 @@ function match(X: string, O: string, now: number, bestOf?: 3 | 5): Match {
 }
 export function finalRound(room: Room, now: number): Round {
   const [a, b] = table(room)
-  return { final: true, games: [match(a!.id, b!.id, now, 5)] }
+  return { final: true, games: [match(a!.id, b!.id, now, formatOf(room.format).final)] }
 }
 
 // Find a minimum-cost perfect matching over at most 16 seats. Odd fields
 // include a virtual bye. Costs are ordered by repeat, score gap, then colour.
 export function pair(room: Room, now: number): Round {
   const rows = table(room)
+  const bestOf = room.edition ? formatOf(room.format).swiss : undefined
   const n = rows.length + (rows.length % 2)
   const memo = new Map<number, { cost: number; j: number }>()
   function cost(i: number, j: number) {
@@ -235,9 +249,7 @@ export function pair(room: Room, now: number): Round {
       continue
     }
     const swap = a.balance > b.balance || (a.balance === b.balance && room.rounds.length % 2 === 1)
-    round.games.push(
-      match(swap ? b.id : a.id, swap ? a.id : b.id, now, room.edition ? 3 : undefined),
-    )
+    round.games.push(match(swap ? b.id : a.id, swap ? a.id : b.id, now, bestOf))
   }
   return round
 }
@@ -311,6 +323,18 @@ export function tick(room: Room, now: number) {
   return changed
 }
 export function act(room: Room, id: string, a: Action, now: number) {
+  if (a?.type === 'format') {
+    if (
+      room.rounds.length ||
+      room.finished ||
+      room.players[0]?.id !== id ||
+      a.edition !== (room.edition ?? 0) ||
+      !isFormat(a.format)
+    )
+      return false
+    room.format = a.format
+    return true
+  }
   if (
     !a ||
     (a.type !== 'move' && a.type !== 'resign' && a.type !== 'hand' && a.type !== 'choose') ||

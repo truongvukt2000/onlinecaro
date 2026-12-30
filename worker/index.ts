@@ -14,6 +14,7 @@ import {
   addBot,
   alphabet,
   checkName,
+  createRoom,
   dropPlayer,
   listing,
   peopleOnly,
@@ -170,18 +171,8 @@ export class CaroRoom extends DurableObject<Env> {
         return reject((err as Error).message)
       }
       if (!s) {
-        if (!['five', 'free'].includes(e.rule) || ![30, 60, 90].includes(e.seconds))
-          return reject('Cấu hình không hợp lệ.')
-        const room: Room = {
-          code: seat.code,
-          rule: e.rule,
-          seconds: e.seconds,
-          players: [],
-          rounds: [],
-          limit: 0,
-          finished: false,
-          open: e.open === true,
-        }
+        const room = createRoom(seat.code, e)
+        if (!room) return reject('Cấu hình không hợp lệ.')
         s = this.state = { room, keys: {} }
       }
       id = crypto.randomUUID()

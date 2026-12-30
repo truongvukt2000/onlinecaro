@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { advance, nextBot } from '../../src/game/bots'
 import {
+  createRoom,
   hostId,
   listing,
   present,
@@ -21,15 +22,17 @@ import {
   tick,
   turnKey,
   view,
+  type Format,
   type Match,
   type Room,
 } from '../../src/game/swiss'
 import { filled } from '../fixture'
 
 const now = 500
-function setup(n = 2, limit = 1) {
+function setup(n = 2, limit = 1, format?: Format) {
   const room: Room = {
     code: 'ABCDEF',
+    format,
     rule: 'five',
     seconds: 30,
     limit: 0,
@@ -48,12 +51,90 @@ function choose(r: Room, m: Match, id: string, side: 'X' | 'O', at = now) {
   expect(act(r, id, { type: 'choose', ...turnKey(r, m), side }, at)).toBe(true)
 }
 function decide(r: Room, m: Match, loser: string, at = now) {
-  const count = m.series!.bestOf === 5 ? 3 : 2
+  const count = (m.series!.bestOf + 1) / 2
   for (let n = 1; n <= count; n++) {
     concede(r, m, loser, at)
     if (n !== count) choose(r, m, loser, n === 1 ? 'X' : 'O', at)
   }
 }
+test('the lobby validates presets, only the host can change them and a rematch retains them', () => {
+  const entry = { name: 'A', seconds: 60, rule: 'five' as const, open: true }
+  expect(createRoom('ABCDEF', entry)?.format).toBe('standard')
+  const room = createRoom('ABCDEF', { ...entry, format: 'bo1' })!
+  room.players = ['A', 'B'].map((name) => ({ name, id: name }))
+  const change = (id: string, format: Format, edition = 0) =>
+    act(room, id, { type: 'format', format, edition }, now)
+  for (const bad of [1, 3, 'BO3', 'bo5', 'constructor', '__proto__', null, ['bo3'], {}]) {
+    expect(createRoom('ABCDEF', { ...entry, format: bad as Format })).toBeUndefined()
+    expect(change('A', bad as Format)).toBe(false)
+  }
+  expect(change('B', 'bo3')).toBe(false)
+  expect(change('watch:0', 'bo3')).toBe(false)
+  expect(listing(room, 2)?.format).toBe('bo1')
+  expect(change('A', 'bo3')).toBe(true)
+  expect(view(room, 'watch:0').format).toBe('bo3')
+  expect(startTournament(room, 1, 2, now, () => 1)).toBe(true)
+  expect(change('A', 'bo1', 1)).toBe(false)
+  const m = current(room)!.games[0]!
+  expect(m.series?.bestOf).toBe(3)
+  decide(room, m, 'B')
+  expect(room.finished).toBe(true)
+  expect(change('A', 'bo1', 1)).toBe(false)
+  expect(restartTournament(room, 'A', ['A', 'B'], 1)).toBe(true)
+  expect(room.format).toBe('bo3')
+  expect(change('A', 'bo1')).toBe(false)
+  expect(change('A', 'bo1', 1)).toBe(true)
+  expect(startTournament(room, 1, 2, now, () => 1)).toBe(true)
+  const rematch = current(room)!.games[0]!
+  expect(rematch.series?.bestOf).toBe(1)
+  concede(room, rematch, 'A')
+  expect(room.finished).toBe(true)
+  expect(standings(room)[0]!.id).toBe('B')
+})
+test.each([
+  ['bo1', 1, 1],
+  ['bo3', 3, 3],
+  ['standard', 3, 5],
+] as const)(
+  '%s applies to each Swiss round, the title match and direct finals',
+  (format, swiss, final) => {
+    const duel = setup(2, 1, format)
+    expect(current(duel)).toMatchObject({ final: true, games: [{ series: { bestOf: final } }] })
+    const r = setup(5, 2, format)
+    let t = now
+    for (let i = 1; i <= 2; i++) {
+      const round = current(r)!
+      expect(round.bye).toBeTruthy()
+      for (const m of round.games) {
+        expect(m.series?.bestOf).toBe(swiss)
+        expect(m.toss).toBeDefined()
+        decide(r, m, m.O, t)
+        expect(m.result).toBeTruthy()
+        expect(m.series?.between).toBeUndefined()
+        expect(m.series?.game).toBe(swiss === 1 ? 1 : 2)
+      }
+      expect(table(r).reduce((sum, p) => sum + p.points, 0)).toBe(3 * i)
+      t += roundBreak
+      expect(tick(r, t)).toBe(true)
+    }
+    const prior = table(r)
+    const m = current(r)!.games[0]!
+    expect(m).toMatchObject({ X: prior[0]!.id, O: prior[1]!.id, series: { bestOf: final } })
+    decide(r, m, m.X, t)
+    expect(r.finished).toBe(true)
+    expect(standings(r)[0]!.id).toBe(prior[1]!.id)
+    expect(table(r)).toEqual(prior)
+  },
+)
+test('BO1 ends immediately on timeout and never offers a side choice', () => {
+  const r = setup(2, 1, 'bo1')
+  const m = current(r)!.games[0]!
+  tick(r, m.deadline)
+  tick(r, m.deadline)
+  expect(m).toMatchObject({ result: 'O', reason: 'time', series: { wins: { X: 0, O: 1 } } })
+  expect(m.series?.between).toBeUndefined()
+  expect(r.finished).toBe(true)
+})
 test('two players go straight to BO5, with a single toss, side changes and a 3–2 finish', () => {
   const r = setup()
   const m = current(r)!.games[0]!
@@ -186,21 +267,24 @@ test('timeout loses a game, offline choice defaults to X, no more tosses', () =>
   expect(m.series?.game).toBe(2)
   expect(m.deadline).toBe(t + choiceTime + 30000)
 })
-test('draw does not give either player a win and reverses the opening order', () => {
-  const r = setup(),
-    m = current(r)!.games[0]!
-  const { X: a, O: b } = m
-  tick(r, m.deadline)
-  const start = m.deadline - 30000
-  filled().forEach(({ i, side }, ply) =>
-    expect(act(r, m[side], { type: 'move', round: 1, i, ply }, start + ply)).toBe(true),
-  )
-  expect(m.series?.between?.result).toBe('draw')
-  expect(chooser(m)).toBeUndefined()
-  expect(tick(r, m.deadline)).toBe(true)
-  expect(m).toMatchObject({ X: b, O: a, moves: [], series: { wins: { X: 0, O: 0 }, game: 2 } })
-  expect(m.toss).toBeUndefined()
-})
+test.each(['bo1', 'bo3', 'standard'] as const)(
+  '%s draw does not give either player a win and reverses the opening order',
+  (format) => {
+    const r = setup(2, 1, format),
+      m = current(r)!.games[0]!
+    const { X: a, O: b } = m
+    tick(r, m.deadline)
+    const start = m.deadline - 30000
+    filled().forEach(({ i, side }, ply) =>
+      expect(act(r, m[side], { type: 'move', round: 1, i, ply }, start + ply)).toBe(true),
+    )
+    expect(m.series?.between?.result).toBe('draw')
+    expect(chooser(m)).toBeUndefined()
+    expect(tick(r, m.deadline)).toBe(true)
+    expect(m).toMatchObject({ X: b, O: a, moves: [], series: { wins: { X: 0, O: 0 }, game: 2 } })
+    expect(m.toss).toBeUndefined()
+  },
+)
 test('only a connected host can restart, preserving players, options and invitations, rejecting stale commands', () => {
   const r = setup(),
     m = current(r)!.games[0]!

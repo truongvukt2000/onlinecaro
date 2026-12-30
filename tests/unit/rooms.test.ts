@@ -143,7 +143,7 @@ test('a field of bots plays on by itself, and the clock still counts for a perso
   // Multi-game series keep only the last board. Include the final and all intermissions.
   expect(calls).toBeLessThan(5000)
   for (const m of games)
-    expect(Math.max(m.series!.wins.X, m.series!.wins.O)).toBe(m.series!.bestOf === 5 ? 3 : 2)
+    expect(Math.max(m.series!.wins.X, m.series!.wins.O)).toBe((m.series!.bestOf + 1) / 2)
 })
 test('a player receives the moves of the own table only', () => {
   const room = lobby('A', 'B', 'C', 'D')
