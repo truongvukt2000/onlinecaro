@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import type { Side } from '../game/engine'
-defineProps<{ side: Side; active?: boolean; held?: boolean; throwing?: boolean; won?: boolean }>()
+defineProps<{ side: Side; active?: boolean; won?: boolean }>()
 </script>
 
 <template>
-  <svg
-    class="buddy"
-    :class="[side, { active, held, throwing, won }]"
-    viewBox="0 0 160 140"
-    aria-hidden="true"
-  >
+  <svg class="buddy" :class="[side, { active, won }]" viewBox="0 0 160 140" aria-hidden="true">
     <defs>
       <linearGradient :id="'fur' + side" x2="0" y2="1">
         <stop stop-color="#fffef6" />
@@ -77,7 +72,7 @@ defineProps<{ side: Side; active?: boolean; held?: boolean; throwing?: boolean; 
             d="M93 118Q104 104 125 99Q141 99 136 116Q123 132 103 129Z"
             :fill="'url(#suit' + side + ')'"
           />
-          <g class="token">
+          <g>
             <g v-if="side === 'X'" fill="none">
               <path d="M111 81l28 28m0 -28l-28 28" stroke-width="16" />
               <path d="M111 81l28 28m0 -28l-28 28" stroke="currentColor" stroke-width="10" />
@@ -110,10 +105,8 @@ defineProps<{ side: Side; active?: boolean; held?: boolean; throwing?: boolean; 
   display: block;
 }
 .body,
-.head,
 .eyes,
-.arm,
-.token {
+.arm {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
@@ -129,23 +122,6 @@ defineProps<{ side: Side; active?: boolean; held?: boolean; throwing?: boolean; 
 }
 .active .arm {
   animation: offer 1.7s ease-in-out infinite;
-}
-.held .token,
-.throwing .token {
-  opacity: 0;
-}
-.held .arm {
-  transform: translateY(-7px) rotate(-12deg);
-  animation: none;
-}
-.held .head {
-  transform: rotate(-7deg);
-}
-.throwing .arm {
-  animation: throw 0.35s ease-out;
-}
-.throwing .body {
-  animation: lean 0.35s ease-out;
 }
 .won .body {
   animation: cheer 0.65s ease-in-out infinite alternate;
@@ -168,16 +144,6 @@ defineProps<{ side: Side; active?: boolean; held?: boolean; throwing?: boolean; 
   }
   97% {
     transform: scaleY(0.08);
-  }
-}
-@keyframes throw {
-  35% {
-    transform: translate(-23px, -35px) rotate(-35deg);
-  }
-}
-@keyframes lean {
-  40% {
-    transform: rotate(-10deg);
   }
 }
 @keyframes cheer {

@@ -5,7 +5,7 @@
 .choose .buddy {
   width: 70px;
 }
-.players button {
+.players div {
   --glow: #4de6ff;
   flex-direction: column;
   gap: 5px;
@@ -16,11 +16,10 @@
   overflow: hidden;
   border-radius: 18px;
 }
-.players button.O {
+.players div.O {
   --glow: #ff867a;
 }
-.players button.on,
-.players button:hover:not(:disabled) {
+.players div.on {
   border-color: var(--glow);
   color: white;
   background: radial-gradient(
@@ -30,24 +29,22 @@
   );
   box-shadow: inset 0 0 20px color-mix(in srgb, var(--glow) 11%, transparent);
 }
-.players button:disabled:not(.on) .buddy:not(.won) {
+.players div:not(.on) .buddy:not(.won) {
   opacity: 0.8;
 }
-.players button b {
+.players div b {
   font-size: 17px;
   margin-right: 3px;
 }
 .players small {
   display: block;
-  border-radius: 20px;
   font-size: 12px;
   min-height: 25px;
   padding: 4px 13px;
   font-weight: 600;
 }
-.players button.on:not(:disabled) small {
-  color: #091623;
-  background: var(--glow);
+.players div.on small {
+  color: var(--glow);
 }
 .players .buddy {
   width: min(135px, 90%);
@@ -57,51 +54,6 @@
   text-align: center;
   color: #d4e3ff;
   font-size: 13px;
-}
-.surface.carrying,
-.surface.carrying .flat button {
-  cursor:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M5 5L25 25M5 25L25 5' stroke='%23002f52' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M5 5L25 25M5 25L25 5' stroke='%233de8ff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")
-      15 15,
-    crosshair;
-}
-.surface.carrying.coral,
-.surface.carrying.coral .flat button {
-  cursor:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Ccircle cx='15' cy='15' r='10' stroke='%237e2539' stroke-width='9' fill='none'/%3E%3Ccircle cx='15' cy='15' r='10' stroke='%23ff8170' stroke-width='5' fill='none'/%3E%3C/svg%3E")
-      15 15,
-    crosshair;
-}
-.airpiece {
-  pointer-events: none;
-  position: fixed;
-  z-index: 10;
-  left: -18px;
-  top: -18px;
-  width: 36px;
-  height: 36px;
-  filter: drop-shadow(0 3px 2px #101b30aa);
-}
-.airpiece.O {
-  border: 8px solid;
-  outline: 2px solid #7b2130;
-  border-radius: 100%;
-}
-.airpiece.X::before,
-.airpiece.X::after {
-  content: '';
-  position: absolute;
-  width: 42px;
-  left: -3px;
-  top: 13px;
-  height: 10px;
-  background: currentColor;
-  outline: 2px solid #00466b;
-  transform: rotate(45deg);
-  border-radius: 6px;
-}
-.airpiece.X::after {
-  transform: rotate(-45deg);
 }
 @media (max-width: 760px) {
   .choose button {
@@ -116,7 +68,7 @@
   .playing .viewport {
     width: min(100vw, 46svh);
   }
-  .players button {
+  .players div {
     display: grid;
     grid-template-columns: 47% 1fr;
     grid-template-rows: 1fr 1fr;
@@ -129,10 +81,10 @@
     grid-row: 1/3;
     width: 100%;
   }
-  .players button span {
+  .players div span {
     font-size: 11px;
   }
-  .players button b {
+  .players div b {
     font-size: 13px;
   }
   .players small {

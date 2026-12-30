@@ -45,9 +45,9 @@ Playwright tự phục vụ `dist/` trên 127.0.0.1 cổng 4183. Cần để tr�
 ## Chơi một ván
 
 - Chọn chế độ, luật và góc nhìn trên màn hình có bàn minh họa. Đấu máy cho chọn quân và độ khó. X đi trước, máy mở giữa bàn khi bạn chọn O.
-- **Bốc quân** bằng cách bấm vào Mèo X hoặc Thỏ O khi đến lượt. Bấm lại nhân vật để trả quân. Chọn ô trống để nhân vật đưa quân xuống bàn. Nếu muốn đánh trực tiếp, bật **Cài đặt → Đánh nhanh**. Tùy chọn này được nhớ tại khóa `caroQuick`.
+- Mèo X và Thỏ O cho biết lượt hiện tại và ăn mừng khi thắng. Đặt quân trực tiếp trên bàn cờ.
 - Desktop mặc định nhìn nghiêng. Rê chuột xem ô, nhấp để đi, kéo để xoay. Dùng nút mũi tên tròn dưới bàn để đặt lại camera. Chọn **Trên cao** hoặc **2D** bất cứ lúc nào.
-- Màn hình cảm ứng hoặc cửa sổ mở ở chiều rộng dưới 700 px mặc định nhìn từ trên. Chạm để chọn, chạm ô khác để sửa rồi nhấn **Đặt quân**. Kính lúp phóng to bàn, khi đó có thể cuộn để xem các vùng khác. Ở 2D, Tab vào bàn, dùng mũi tên và Enter hoặc phím cách.
+- Màn hình cảm ứng hoặc cửa sổ mở ở chiều rộng dưới 700 px mặc định nhìn từ trên. Trên màn hình cảm ứng, chạm để chọn, chạm ô khác để sửa rồi nhấn **Đặt quân**. Kính lúp phóng to bàn, khi đó có thể cuộn để xem các vùng khác. Ở 2D, Tab vào bàn, dùng mũi tên và Enter hoặc phím cách.
 - Xanh ngọc là X, đỏ san hô là O. Khung đậm đánh dấu nước gần nhất, vàng là chuỗi thắng. Âm thanh tổng hợp có thể tắt bằng nút loa. Hoạt ảnh tôn trọng tùy chọn giảm chuyển động của hệ thống.
 - **Caro 5 quân** cần đúng 5 quân liên tiếp ngang, dọc hoặc chéo, hai đầu không đồng thời bị đối phương chặn. Mép bàn không tính là chặn. Chuỗi dài hơn vẫn hợp lệ nhưng không thắng ở hướng đó. **Tự do** chấp nhận mọi chuỗi từ 5 trở lên. Chỉ cần thắng một hướng. Đầy bàn mà chưa ai thắng thì hòa.
 - **Hoàn tác** lùi một nước khi chơi hai người. Đấu máy lùi về trước lượt người gần nhất, kể cả khi máy đang tính hoặc ván đã kết thúc. Nước khai cuộc của máy được giữ.

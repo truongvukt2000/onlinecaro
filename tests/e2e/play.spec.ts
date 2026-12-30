@@ -4,7 +4,7 @@ const snapshot = (page: Page, name: string) =>
   page.screenshot({ path: 'docs/screenshots/' + name + '.png', fullPage: true })
 const count = (p: Page) => p.evaluate(() => JSON.parse(localStorage.caro3d).history.length)
 test('start, audio, help, camera fallback and storage', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.waitForTimeout(500)
   await snapshot(page, 'menu')
   await button(page, 'Tắt âm thanh').click()
@@ -30,7 +30,6 @@ test('start, audio, help, camera fallback and storage', async ({ page }) => {
   })
   await button(page, 'Hai người').click()
   await button(page, 'Bắt đầu chơi').click()
-  await button(page, 'Bốc quân X').click()
   await page.locator('.flat button').first().click()
   await expect(page.getByRole('alert')).toContainText('Không thể lưu')
   await expect(page.locator('.flat span')).toHaveText('X')
@@ -41,7 +40,7 @@ test('complete bot game and continue after terminal', async ({ page }) => {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
-  await page.goto('/')
+  await page.goto('./')
   await button(page, '2D').click()
   await button(page, 'Dễ').click()
   await button(page, 'Tự do').click()
@@ -52,7 +51,6 @@ test('complete bot game and continue after terminal', async ({ page }) => {
     await expect(heading).not.toContainText('suy nghĩ')
     if (await button(page, 'Chơi lại').count()) break
     const i = await cells.evaluateAll((els) => els.findIndex((el) => !el.textContent))
-    await button(page, 'Bốc quân X').click()
     await cells.nth(i).click()
   }
   await expect(button(page, 'Chơi lại')).toBeVisible()
@@ -85,11 +83,8 @@ test('O opening and worker latency, cancel and restore', async ({ page }) => {
       send.call(this, data, {})
     }
   })
-  await page.goto('/')
+  await page.goto('./')
   await button(page, '2D').click()
-  await button(page, 'Cài đặt').click()
-  await button(page, 'Đánh nhanh đang tắt').click()
-  await button(page, 'Đóng').click()
   await button(page, 'O').click()
   await button(page, 'Bắt đầu chơi').click()
   const cells = page.locator('.flat button')

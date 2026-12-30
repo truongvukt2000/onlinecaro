@@ -24,10 +24,9 @@ import { useOnline } from './stores/online'
 import Tournament from './components/Tournament.vue'
 import { useGame } from './stores/game'
 import Mascot from './components/Mascot.vue'
-import { useDelivery } from './rendering/delivery'
 import FlatBoard from './components/FlatBoard.vue'
 import Board3D from './components/Board3D.vue'
-import { empty, valid } from './game/engine'
+import { empty, valid, type Side } from './game/engine'
 import './style.css'
 import './mascots.css'
 import { useSound } from './sound'
@@ -53,9 +52,9 @@ const match = reactive({
   },
 })
 const { enabled, unlock, toggle } = useSound(match)
-const touch = matchMedia('(pointer:coarse)').matches || innerWidth < 700
+const touch = matchMedia('(pointer:coarse)').matches
 const flat = ref(false),
-  top = ref(touch),
+  top = ref(touch || innerWidth < 700),
   reset = ref(0),
   zoom = ref(false),
   failed = ref(false)
@@ -67,34 +66,24 @@ const sample = empty()
   (i, n) => (sample.board[i] = n % 2 ? 'O' : 'X'),
 )
 const p = computed(() => (match.active ? match.position : sample))
-const { flying, clear } = useDelivery(match)
-const hidden = computed(() => flying.value.map((m) => m.i))
-const held = ref(false),
-  quick = ref(false)
-try {
-  quick.value = localStorage.getItem('caroQuick') === 'on'
-} catch {
-  /* session only */
+const locked = computed(() => match.phase !== 'playing')
+const last = computed(() => match.history.at(-1))
+const winner = computed(() =>
+  net.active ? net.game?.result : p.value.lines.length ? last.value?.side : undefined,
+)
+
+function playerStatus(side: Side) {
+  if (match.phase === 'ended') return winner.value === side ? 'Thắng!' : ''
+  if (net.game && side !== net.side && !net.snap?.online.includes(net.game[side])) return 'Mất mạng'
+  if (p.value.turn !== side) return 'Chờ lượt'
+  return match.phase === 'thinking' ? 'Đang nghĩ…' : 'Đến lượt'
 }
-const locked = computed(() => match.phase !== 'playing' || (!quick.value && !held.value))
-function release() {
-  held.value = false
+function clearSelection() {
   selected.value = undefined
 }
-function toggleQuick() {
-  quick.value = !quick.value
-  release()
-  try {
-    localStorage.setItem('caroQuick', quick.value ? 'on' : 'off')
-  } catch {
-    /* session only */
-  }
-}
-function take() {
-  if (match.phase !== 'playing') return
-  if (held.value) release()
-  else held.value = true
-}
+watch([() => net.active, () => net.round], () => {
+  zoom.value = false
+})
 watch(
   [
     () => g.revision,
@@ -102,21 +91,16 @@ watch(
     () => net.round,
     () => net.history.length,
     () => net.connected,
-    () => net.game?.result,
+    locked,
+    flat,
+    top,
+    zoom,
+    reset,
   ],
-  release,
+  clearSelection,
 )
-watch(
-  () => [net.active, net.round],
-  () => {
-    clear()
-    zoom.value = false
-  },
-)
-watch(() => [flat.value, top.value, reset.value, zoom.value], clear)
 const levels = { easy: 'Dễ', medium: 'Vừa', hard: 'Khó' }
 const rule = computed(() => net.room?.rule ?? (g.active ? g.config.rule : draft.rule))
-const last = computed(() => match.history.at(-1))
 function result() {
   const s = last.value?.side
   if (!p.value.lines.length) return 'Hòa'
@@ -153,10 +137,6 @@ function pick(i: number) {
   if (touch) selected.value = i
   else match.put(i)
 }
-watch(
-  () => [g.revision, match.active, flat.value, top.value, zoom.value, reset.value],
-  () => (selected.value = undefined),
-)
 function open(info: boolean) {
   help.value = info
   dialog.value?.showModal()
@@ -187,7 +167,7 @@ function menu() {
 }
 </script>
 <template>
-  <div @keydown.esc="release" @pointerdown.capture="unlock" @keydown.capture="unlock">
+  <div @keydown.esc="clearSelection" @pointerdown.capture="unlock" @keydown.capture="unlock">
     <header>
       <div class="brand">
         <span class="logo"><b>×</b><i></i><i></i><b>×</b></span
@@ -207,10 +187,9 @@ function menu() {
       <section class="arena">
         <div v-if="match.active" class="mini">{{ status }} · {{ match.history.length }} nước</div>
         <div class="viewport" :class="{ zoom }">
-          <div ref="surface" class="surface" :class="{ carrying: held, coral: p.turn === 'O' }">
+          <div class="surface">
             <FlatBoard
               v-if="flat"
-              :hidden="hidden"
               @keyboard="match.put"
               :p="p"
               :selected="selected"
@@ -220,8 +199,6 @@ function menu() {
             />
             <Board3D
               v-else
-              ref="board3d"
-              :hidden="hidden"
               :p="p"
               :top="top"
               :pan="zoom && touch"
@@ -316,26 +293,17 @@ function menu() {
             {{ net.owner ? 'Chủ phòng · ' : '' }}Bạn cầm {{ net.side }} · Phòng
             {{ net.room?.code }} · Vòng {{ net.round }}/{{ net.room?.limit }}
           </p>
-          <div ref="hands" class="row players">
-            <button
+          <div class="row players">
+            <div
               v-for="s in ['X', 'O'] as const"
               :key="s"
-              :class="[s, { on: !p.done && !net.game?.result && p.turn === s }]"
-              :disabled="match.phase !== 'playing' || p.turn !== s"
-              :aria-pressed="held && p.turn === s"
-              :aria-label="(held && p.turn === s ? 'Trả quân ' : 'Bốc quân ') + s"
-              @click="take"
+              :class="[s, { on: match.phase !== 'ended' && p.turn === s }]"
+              :aria-current="match.phase !== 'ended' && p.turn === s ? 'true' : undefined"
             >
               <Mascot
                 :side="s"
-                :active="!p.done && !net.game?.result && p.turn === s"
-                :held="held && p.turn === s"
-                :throwing="flying.some((m) => m.side === s)"
-                :won="
-                  net.active
-                    ? net.game?.result === s
-                    : p.done && !!p.lines.length && last?.side === s
-                "
+                :active="match.phase !== 'ended' && p.turn === s"
+                :won="winner === s"
               />
               <span
                 ><b :class="s">{{ s }}</b>
@@ -349,49 +317,14 @@ function menu() {
                         : 'Máy · ' + levels[g.config.level]
                 }}</span
               >
-              <small>{{
-                net.active && net.game?.result
-                  ? net.game.result === s
-                    ? 'Thắng!'
-                    : ''
-                  : net.game && s !== net.side
-                    ? net.snap?.online.includes(net.game[s])
-                      ? 'Đối thủ'
-                      : 'Mất mạng'
-                    : p.done
-                      ? p.lines.length && last?.side === s
-                        ? 'Thắng!'
-                        : ''
-                      : p.turn !== s
-                        ? 'Chờ lượt'
-                        : match.phase === 'thinking'
-                          ? 'Đang nghĩ…'
-                          : held
-                            ? 'Trả quân'
-                            : quick
-                              ? 'Sẵn sàng'
-                              : 'Bốc quân'
-              }}</small>
-            </button>
+              <small v-if="playerStatus(s)">{{ playerStatus(s) }}</small>
+            </div>
           </div>
           <p v-if="net.active && net.message" role="alert">{{ net.message }}</p>
-          <p
-            v-else-if="!p.done && !quick && (!net.active || net.phase === 'playing')"
-            class="prompt"
-            role="status"
-          >
-            {{
-              match.phase === 'thinking'
-                ? 'Máy đang chọn ô…'
-                : held
-                  ? 'Chọn ô trống để đặt ' + p.turn
-                  : 'Bốc quân ' + p.turn + ' từ tay ' + (p.turn === 'X' ? 'Mèo' : 'Thỏ')
-            }}
-          </p>
           <button
             v-if="touch && !p.done && (!net.active || net.phase === 'playing')"
             class="primary"
-            :disabled="selected === undefined"
+            :disabled="locked || selected === undefined"
             @click="selected !== undefined && match.put(selected)"
           >
             Đặt quân {{ p.turn }}
@@ -433,16 +366,12 @@ function menu() {
           Luật Tự do cho phép từ 5 quân, kể cả bị chặn hai đầu.
         </p>
         <p>
-          Bấm vào Mèo X hoặc Thỏ O để bốc quân rồi chọn ô trống. Bấm lại nhân vật để trả quân. Bật
-          Đánh nhanh trong Cài đặt để bỏ qua bước bốc. Kéo để xoay khi nhìn nghiêng. Trên điện
-          thoại, chạm chọn ô rồi nhấn Đặt quân. Ở bàn 2D, dùng phím mũi tên và Enter hoặc phím cách.
+          Nhấp vào ô trống để đặt quân. Kéo để xoay khi nhìn nghiêng. Trên điện thoại, chạm chọn ô
+          rồi nhấn Đặt quân. Ở bàn 2D, dùng phím mũi tên và Enter hoặc phím cách.
         </p></template
       >
       <template v-else
         ><h2>Cài đặt</h2>
-        <button class="wide" :aria-pressed="quick" @click="toggleQuick">
-          Đánh nhanh {{ quick ? 'đang bật' : 'đang tắt' }}
-        </button>
         <button class="wide" @click="toggle">
           Âm thanh {{ enabled ? 'đang bật' : 'đang tắt' }}</button
         ><button class="wide" :disabled="failed" @click="flat = !flat">

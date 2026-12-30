@@ -9,7 +9,7 @@ for (const top of [true, false])
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text())
     })
-    await page.goto('/')
+    await page.goto('./')
     await button(page, 'Hai người').click()
     await button(page, top ? 'Trên cao' : 'Nghiêng').click()
     await button(page, 'Bắt đầu chơi').click()
@@ -20,7 +20,6 @@ for (const top of [true, false])
     const b = (await canvas.boundingBox())!
     const ids = [0, 14, 210, 224, 112, 119, 7, 105, 217]
     for (const i of ids) {
-      await page.locator('.players button:enabled').click()
       const x = (i % 15) - 7,
         z = Math.floor(i / 15) - 7
       const r = Math.hypot(9, 14)
@@ -55,7 +54,7 @@ test('touch', async ({ browser }) => {
     isMobile: true,
     viewport: { width: 390, height: 844 },
   })
-  await page.goto('/')
+  await page.goto('./')
   await page.waitForTimeout(300)
   await shot(page, 'menu-mobile')
   await button(page, 'Hai người').tap()
@@ -63,7 +62,6 @@ test('touch', async ({ browser }) => {
   const put = page.getByRole('button', { name: /Đặt quân/ })
   await expect(put).toBeDisabled()
   const c = page.locator('canvas')
-  await button(page, 'Bốc quân X').tap()
   await button(page, 'Phóng to').tap()
   await c.tap({ position: { x: 120, y: 180 } })
   await expect(put).toBeEnabled()
@@ -78,5 +76,16 @@ test('touch', async ({ browser }) => {
   await shot(page, 'mobile')
   await button(page, '2D').tap()
   await expect(page.locator('.flat button').nth(112)).toHaveText('X')
+  await page.locator('.flat button').nth(113).tap()
+  await expect(put).toBeEnabled()
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.caro3d).history.length))
+    .toBe(1)
+  await put.tap()
+  await expect(put).toBeDisabled()
+  await expect(page.locator('.flat button').nth(113)).toHaveText('O')
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.caro3d).history.length))
+    .toBe(2)
   await page.close()
 })

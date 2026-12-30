@@ -21,10 +21,9 @@ watch(
   () => scene?.reset(),
 )
 watch(
-  () => [props.p, props.selected, props.locked, props.hidden],
+  () => [props.p, props.selected, props.locked],
   ([p], [old]) => scene?.update(p !== old),
 )
-defineExpose({ point: (i: number) => scene?.point(i) })
 onBeforeUnmount(() => scene?.dispose())
 </script>
 <template>

@@ -402,10 +402,10 @@ button.tournament {
 button.tournament:hover:not(:disabled) {
   background: #563e29;
 }
-.players button {
+.players div {
   min-width: 0;
 }
-.players button span {
+.players div span {
   max-width: 100%;
   overflow-wrap: anywhere;
 }

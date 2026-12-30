@@ -21,7 +21,7 @@ for (const [width, height] of [
       },
       filled().slice(0, 160),
     )
-    await page.goto('/')
+    await page.goto('./')
     await page.getByText('Tiếp tục ván').click()
     await page.getByText('Nghiêng').click()
     await page.waitForTimeout(500)

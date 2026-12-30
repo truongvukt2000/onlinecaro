@@ -7,7 +7,6 @@ import { type Position, valid } from '../game/engine'
 export type View = {
   p: Position
   last?: number
-  hidden: number[]
   selected?: number
   locked: boolean
   top: boolean
@@ -112,7 +111,7 @@ export function createScene(
       dirty = t < 1
       for (const m of batches) m.count = 0
       p.board.forEach((s, i) => {
-        if (!s || read().hidden.includes(i)) return
+        if (!s) return
         const rise = i === last ? 0.58 * (1 - t) ** 2 : 0
         const [rim, body] = s === 'X' ? X : O
         stamp(shadow, i, 0.024, 1, 0.055)
@@ -120,7 +119,7 @@ export function createScene(
         stamp(body, i, 0.186 + rise)
       })
       for (const i of p.lines.flat()) stamp(gold, i, 0.012)
-      if (last !== undefined && !read().hidden.includes(last)) stamp(border, last, 0.021)
+      if (last !== undefined) stamp(border, last, 0.021)
       const preview = selected ?? hover
       if (!locked && valid(p.board, preview)) {
         stamp(hint, preview, 0.014)
@@ -236,16 +235,6 @@ export function createScene(
   reset()
   return {
     reset,
-    point(i: number) {
-      const [x, z] = world(i)
-      const v = new T.Vector3(x, 0.15, z).project(camera)
-      const r = canvas.getBoundingClientRect()
-      return {
-        x: r.left + ((v.x + 1) * r.width) / 2,
-        y: r.top + ((1 - v.y) * r.height) / 2,
-        size: r.width / (camera.right - camera.left),
-      }
-    },
     update(animate: boolean) {
       hover = -1
       dirty = true

@@ -8,6 +8,8 @@ async function create(browser: Browser, n: number) {
   let link = ''
   for (const name of ['Minh', 'Linh', 'Tuấn', 'An'].slice(0, n)) {
     const p = await browser.newPage({
+      hasTouch: pages.length === 1,
+      isMobile: pages.length === 1,
       viewport: pages.length === 1 ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     })
     p.on('pageerror', (e) => errors.push(e.message))
@@ -35,14 +37,24 @@ test('online duel, reload and win', async ({ browser }) => {
   const { pages, errors } = await create(browser, 2)
   const [a, b] = pages
   const [x, o] = (await a.locator('.identity').innerText()).includes('cầm X') ? [a, b] : [b, a]
-  await expect(button(o, 'Bốc quân X')).toBeDisabled()
-  await button(x, 'Bốc quân X').click()
-  if (await x.locator('canvas').count()) await x.locator('canvas').click()
+  const turn = (p: Page) => p.locator('h1')
+  await expect(turn(x)).toContainText('Lượt bạn')
+  await expect(turn(o)).toContainText('Lượt đối thủ')
+  if (await o.locator('canvas').count()) await o.locator('canvas').tap()
+  else {
+    const cell = o.locator('.flat button').nth(5)
+    await expect(cell).toBeDisabled()
+    // Send the click even when aria-disabled, to check the handler rejects it.
+    await cell.dispatchEvent('click', { detail: 1 })
+  }
+  await expect(o.locator('.eyebrow')).toContainText('0 NƯỚC')
+  if (await x.locator('canvas').count()) await x.locator('canvas').tap()
   else await x.locator('.flat button').nth(112).click()
   if (await x.getByText('Đặt quân X').count()) await x.getByText('Đặt quân X').click()
-  await expect(button(o, 'Bốc quân O')).toBeEnabled()
+  await expect(turn(o)).toContainText('Lượt bạn')
   await b.reload()
-  await expect(button(o, 'Bốc quân O')).toBeEnabled({ timeout: 18000 })
+  await expect(b.locator('.identity')).toContainText('Vòng 1/', { timeout: 18000 })
+  await expect(turn(o)).toContainText('Lượt bạn')
   for (const p of pages) {
     await button(p, '2D').click()
     await expect(p.locator('.flat button').nth(112)).toHaveText('X')
@@ -51,7 +63,7 @@ test('online duel, reload and win', async ({ browser }) => {
   for (const [j, i] of [0, 113, 1, 114, 2, 115, 3, 116].entries()) {
     const p = j % 2 ? x : o,
       side = j % 2 ? 'X' : 'O'
-    await button(p, 'Bốc quân ' + side).click()
+    await expect(turn(p)).toContainText('Lượt bạn')
     await p.locator('.flat button').nth(i).click()
     if (await p.getByText('Đặt quân ' + side).count()) await p.getByText('Đặt quân ' + side).click()
   }

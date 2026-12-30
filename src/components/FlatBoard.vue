@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Position } from '../game/engine'
-defineProps<{ p: Position; hidden: number[]; last?: number; selected?: number; locked: boolean }>()
+defineProps<{ p: Position; last?: number; selected?: number; locked: boolean }>()
 defineEmits<{ pick: [i: number]; keyboard: [i: number] }>()
 function key(e: KeyboardEvent, i: number) {
   const d: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -15, ArrowDown: 15 }
@@ -25,9 +25,8 @@ function key(e: KeyboardEvent, i: number) {
       @keydown="key($event, i)"
       @click="!locked && !s && ($event.detail === 0 ? $emit('keyboard', i) : $emit('pick', i))"
     >
-      <span v-if="s" :style="{ visibility: hidden.includes(i) ? 'hidden' : 'visible' }">{{
-        s
-      }}</span><span v-else-if="selected === i" :class="p.turn">{{ p.turn }}</span>
+      <span v-if="s">{{ s }}</span>
+      <span v-else-if="selected === i" :class="p.turn">{{ p.turn }}</span>
     </button>
   </div>
 </template>
