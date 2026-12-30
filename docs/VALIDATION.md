@@ -2,9 +2,9 @@
 
 ## Oẳn tù tì chọn người đi trước · 30/12/2026
 
-Người thắng cầm X và đi trước. Dùng cho đấu máy, hai người cùng máy và giải online. Phần này mới kiểm tra trên máy cục bộ, chưa phát hành.
+Người thắng cầm X và đi trước. Dùng cho đấu máy, hai người cùng máy và giải online. Bản Pages [69119cd](https://github.com/truongvukt2000/onlinecaro/commit/69119cd) dùng mã nguồn [544f9f7](https://github.com/truongvukt2000/onlinecaro/commit/544f9f7).
 
-- Typecheck, lint, build và 56/56 Vitest đạt. Playwright đạt 21/21 trên Node và 12/12 cho nhóm online, Worker và oẳn tù tì với Worker chạy cục bộ.
+- Typecheck, lint, build và 56/56 Vitest đạt. Playwright đạt 21/21 trên Node, 12/12 cho nhóm online, Worker và oẳn tù tì với Worker chạy cục bộ, và 26/26 trên Pages với Worker thật.
 - Đã thử đủ chín cặp tay, hòa rồi ra lại, hòa 5 lần, một người hoặc cả hai không chọn trong 15 giây, đổi ý, gửi muộn, gửi dữ liệu sai, đi quân trước khi có kết quả và tải lại trang giữa chừng.
 - Máy chủ không gửi lựa chọn của đối thủ trước khi cả hai đã chọn, có kiểm tra trên gói tin thật. Ván lưu và phòng tạo trước khi có tính năng vẫn chơi tiếp được.
 - [Màn hình oẳn tù tì](screenshots/online-toss.png) ở viewport 390 × 844. Chưa thử trên điện thoại thật.
