@@ -1,5 +1,5 @@
 import { Peer, type DataConnection } from 'peerjs'
-import { act, tick, type Room, type Action, type Entry } from '../game/swiss'
+import { act, tick, view, type Room, type Action, type Entry } from '../game/swiss'
 import { alphabet, checkName, startTournament } from '../game/lobby'
 import type { Link, Packet, Reply, Sink } from './protocol'
 
@@ -22,8 +22,9 @@ function hostGame(data: Saved, local: Sink) {
     }
     const now = Date.now()
     for (const [me, c] of channels)
-      if (c.open) c.send({ type: 'state', snapshot: { room, online, me, now } })
-    local({ type: 'state', snapshot: { room: structuredClone(room), online, me: owner, now } })
+      if (c.open) c.send({ type: 'state', snapshot: { room: view(room, me), online, me, now } })
+    const mine = structuredClone(view(room, owner))
+    local({ type: 'state', snapshot: { room: mine, online, me: owner, now } })
   }
   function update() {
     if (tick(room, Date.now())) broadcast()

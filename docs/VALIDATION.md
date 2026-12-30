@@ -1,5 +1,14 @@
 # Kiểm chứng Caro 3D V1
 
+## Oẳn tù tì chọn người đi trước · 30/12/2026
+
+Người thắng cầm X và đi trước. Dùng cho đấu máy, hai người cùng máy và giải online. Phần này mới kiểm tra trên máy cục bộ, chưa phát hành.
+
+- Typecheck, lint, build và 56/56 Vitest đạt. Playwright đạt 21/21 trên Node và 12/12 cho nhóm online, Worker và oẳn tù tì với Worker chạy cục bộ.
+- Đã thử đủ chín cặp tay, hòa rồi ra lại, hòa 5 lần, một người hoặc cả hai không chọn trong 15 giây, đổi ý, gửi muộn, gửi dữ liệu sai, đi quân trước khi có kết quả và tải lại trang giữa chừng.
+- Máy chủ không gửi lựa chọn của đối thủ trước khi cả hai đã chọn, có kiểm tra trên gói tin thật. Ván lưu và phòng tạo trước khi có tính năng vẫn chơi tiếp được.
+- [Màn hình oẳn tù tì](screenshots/online-toss.png) ở viewport 390 × 844. Chưa thử trên điện thoại thật.
+
 ## Phòng online trên Cloudflare · 30/12/2026
 
 Bản Pages [0e5f1ad](https://github.com/truongvukt2000/onlinecaro/commit/0e5f1ad) dùng Worker `caro-3d-rooms`, thay cho WebRTC. Hai máy chủ TURN mặc định của PeerJS không còn bản ghi DNS, nên WebRTC không có đường trung chuyển khi hai mạng không nối thẳng được.

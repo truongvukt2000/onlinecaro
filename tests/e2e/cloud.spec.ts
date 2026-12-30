@@ -1,5 +1,6 @@
 import { test, expect, type WebSocketRoute } from '@playwright/test'
 import type { Action, Entry, Snapshot } from '../../src/game/swiss'
+import type { Hand } from '../../src/game/toss'
 import type { Packet, Reply } from '../../src/network/protocol'
 
 // Protocol checks against the Cloudflare rooms, run by TEST_CLOUD=1.
@@ -57,6 +58,31 @@ async function sit(code: string, e: Entry) {
   c.enter(e)
   return { ...c, ticket: await c.next('ticket') }
 }
+const hand = (hand: Hand, n = 1) => ({ type: 'hand', round: 1, n, hand }) as const
+
+test('a hand is not sent to the opponent before both have chosen', async () => {
+  const a = await sit('', entry)
+  const { code } = a.ticket
+  const b = await sit(code, { ...entry, name: 'Linh', code })
+  await a.state((s) => s.online.length === 2)
+  a.act({ type: 'start', limit: 1 })
+  await b.state((s) => s.room.rounds.length === 1)
+  a.act(hand('paper'))
+  const waiting = await b.state((s) => !!s.room.rounds[0]?.games[0]?.toss?.ready)
+  expect(JSON.stringify(waiting)).not.toContain('paper')
+  b.act({ type: 'move', round: 1, ply: 0, i: 112 })
+  expect((await b.next('notice')).message).toContain('không hợp lệ')
+  b.act(hand('scissors'))
+  for (const p of [a, b]) {
+    const s = await p.state((s) => !!s.room.rounds[0]?.games[0]?.toss?.until)
+    const game = s.room.rounds[0]!.games[0]!
+    expect(game.toss!.picks).toEqual({ X: 'scissors', O: 'paper' })
+    expect(game.X === s.me).toBe(p === b)
+    expect(game.deadline - s.now).toBeGreaterThan(32000)
+  }
+  a.ws.close()
+  b.ws.close()
+})
 
 test('rooms refuse other sites, unknown codes, forged tickets and junk', async () => {
   expect(await dial('/ws', 'https://example.com').opened).toBe(false)
@@ -96,15 +122,21 @@ test('rooms refuse other sites, unknown codes, forged tickets and junk', async (
 })
 
 test('an idle room keeps its seats, move clock and next round', async () => {
-  test.setTimeout(75000)
+  test.setTimeout(95000)
   const a = await sit('', entry)
   const { code } = a.ticket
   const b = await sit(code, { ...entry, name: 'Linh', code })
   const c = await sit(code, { ...entry, name: 'Tuấn', code })
   await a.state((s) => s.online.length === 3)
   a.act({ type: 'start', limit: 2 })
-  const { deadline } = (await a.state((s) => s.room.rounds.length === 1)).room.rounds[0]!.games[0]!
-  // No traffic from here on, so only the alarm can move the tournament along.
+  // No traffic from here on, so only the alarm can move the tournament along: first the
+  // toss that nobody answers, then the move, then the next round.
+  const drawn = (await a.state((s) => s.room.rounds.length === 1)).room.rounds[0]!.games[0]!
+  const tossed = await a.state((s) => !!s.room.rounds[0]?.games[0]?.toss?.until, 20000)
+  const { X, toss, deadline } = tossed.room.rounds[0]!.games[0]!
+  expect(tossed.now - drawn.deadline).toBeLessThan(3000)
+  expect(X).toBe(drawn.X)
+  expect(toss!.picks).toEqual({})
   for (const p of [a, b, c]) {
     const s = await p.state((s) => !!s.room.rounds[0]?.games[0]?.result, 40000)
     expect(s.room.rounds[0]!.games[0]).toMatchObject({ result: 'O', reason: 'time' })
@@ -153,17 +185,21 @@ test('a dropped connection returns to the same game', async ({ browser }) => {
   const code = link.slice(-6)
   const b = await sit(code, { ...entry, name: 'Linh', code })
   await a.getByRole('button', { name: 'Bắt đầu giải' }).click()
-  const start = await b.state((s) => s.room.rounds.length === 1)
-  const game = start.room.rounds[0]!.games[0]!
-  if (game.X === start.me) b.act({ type: 'move', round: 1, ply: 0, i: 112 })
-  else await a.locator('.flat button').nth(112).click()
+  await b.state((s) => s.room.rounds.length === 1)
+  await a.getByRole('button', { name: 'Bao', exact: true }).click()
+  b.act(hand('paper'))
+  await b.state((s) => s.room.rounds[0]!.games[0]!.toss?.n === 2)
+  await a.getByRole('button', { name: 'Kéo', exact: true }).click()
+  b.act(hand('rock', 2))
+  const { room, me } = await b.state((s) => !!s.room.rounds[0]!.games[0]!.toss?.until)
+  expect(room.rounds[0]!.games[0]!.X).toBe(me)
+  b.act({ type: 'move', round: 1, ply: 0, i: 112 })
   await b.state((s) => s.room.rounds[0]!.games[0]!.moves.length === 1)
   // The page loses its side only: the server still holds the old socket.
   await sockets[0]!.close()
   await expect.poll(() => sockets.length, { timeout: 10000 }).toBe(2)
   await expect(a.locator('.flat button').nth(112)).toHaveText('X')
-  if (game.X === start.me) await a.locator('.flat button').nth(113).click()
-  else b.act({ type: 'move', round: 1, ply: 1, i: 113 })
+  await a.locator('.flat button').nth(113).click()
   await expect(a.locator('.flat button').nth(113)).toHaveText('O')
   await b.state((s) => s.room.rounds[0]!.games[0]!.moves.length === 2)
   b.ws.close()

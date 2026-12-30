@@ -26,6 +26,10 @@ import { useGame } from './stores/game'
 import Mascot from './components/Mascot.vue'
 import FlatBoard from './components/FlatBoard.vue'
 import Board3D from './components/Board3D.vue'
+import HandSign from './components/HandSign.vue'
+import SoloToss from './components/SoloToss.vue'
+import OnlineToss from './components/OnlineToss.vue'
+import { hands } from './game/toss'
 import { empty, valid, type Side } from './game/engine'
 import './style.css'
 import './mascots.css'
@@ -61,6 +65,7 @@ const flat = ref(false),
 const dialog = ref<HTMLDialogElement>(),
   help = ref(false)
 const selected = ref<number>()
+const solo = ref(false)
 const sample = empty()
 ;[95, 96, 97, 98, 110, 125, 81, 128, 143, 65, 112, 127, 142, 113, 99, 84, 114].forEach(
   (i, n) => (sample.board[i] = n % 2 ? 'O' : 'X'),
@@ -117,8 +122,10 @@ const onlineStatus = computed(() => {
       : (net.side === m.result ? 'Bạn thắng' : 'Bạn thua') +
           (m.reason === 'time' ? ' · hết giờ' : m.reason === 'resign' ? ' · đầu hàng' : '')
   if (!net.connected) return 'Đang kết nối lại…'
+  if (net.toss) return 'Oẳn tù tì' + (net.toss.until ? '' : ' · ' + net.duration + 's')
   return (p.value.turn === net.side ? 'Lượt bạn' : 'Lượt đối thủ') + ' · ' + net.duration + 's'
 })
+const deciding = computed(() => net.active && !!net.toss && !net.toss.until)
 const status = computed(() =>
   net.active
     ? onlineStatus.value
@@ -144,8 +151,20 @@ function open(info: boolean) {
 function start() {
   if (match.history.length && !match.position.done && !confirm('Bỏ ván đang chơi và bắt đầu lại?'))
     return
-  g.start(draft)
   zoom.value = false
+  if (draft.toss) {
+    // The previous game stays saved until the toss is decided.
+    g.menu()
+    solo.value = true
+  } else begin(draft.mode === 'local' ? 'X' : draft.human)
+}
+function begin(human: Side) {
+  solo.value = false
+  g.start({ ...draft, human })
+}
+function choose(toss: boolean, human: Side = 'X') {
+  draft.toss = toss
+  draft.human = human
 }
 function view(above: boolean) {
   flat.value = false
@@ -183,54 +202,71 @@ function menu() {
       </nav>
     </header>
     <Tournament v-if="net.open && !net.active" />
-    <main v-else :class="{ playing: match.active }">
+    <main v-else :class="{ playing: match.active || solo }">
       <section class="arena">
-        <div v-if="match.active" class="mini">{{ status }} · {{ match.history.length }} nước</div>
-        <div class="viewport" :class="{ zoom }">
-          <div class="surface">
-            <FlatBoard
-              v-if="flat"
-              @keyboard="match.put"
-              :p="p"
-              :selected="selected"
-              :locked="locked"
-              :last="match.active ? last?.i : undefined"
-              @pick="pick"
-            />
-            <Board3D
-              v-else
-              :p="p"
-              :top="top"
-              :pan="zoom && touch"
-              :reset="reset"
-              :selected="selected"
-              :locked="locked"
-              :last="match.active ? last?.i : undefined"
-              @pick="pick"
-              @fail="fail"
-            />
+        <div v-if="match.active" class="mini">
+          {{ status }}{{ net.toss ? '' : ' · ' + match.history.length + ' nước' }}
+        </div>
+        <SoloToss v-if="solo" :mode="draft.mode" @done="begin" />
+        <OnlineToss v-else-if="net.active && net.toss" />
+        <template v-else>
+          <div class="viewport" :class="{ zoom }">
+            <div class="surface">
+              <FlatBoard
+                v-if="flat"
+                @keyboard="match.put"
+                :p="p"
+                :selected="selected"
+                :locked="locked"
+                :last="match.active ? last?.i : undefined"
+                @pick="pick"
+              />
+              <Board3D
+                v-else
+                :p="p"
+                :top="top"
+                :pan="zoom && touch"
+                :reset="reset"
+                :selected="selected"
+                :locked="locked"
+                :last="match.active ? last?.i : undefined"
+                @pick="pick"
+                @fail="fail"
+              />
+            </div>
           </div>
-        </div>
-        <div class="tools">
-          <button v-if="!failed" :class="{ on: !flat && !top }" @click="view(false)">
-            <Box />Nghiêng
-          </button>
-          <button v-if="!failed" :class="{ on: !flat && top }" @click="view(true)">
-            <Scan />Trên cao
-          </button>
-          <button :class="{ on: flat }" @click="flat = true"><Grid2x2 />2D</button>
-          <button v-if="!flat" aria-label="Khôi phục camera" title="Khôi phục camera" @click="home">
-            <RotateCcw />
-          </button>
-          <button :aria-label="zoom ? 'Thu nhỏ' : 'Phóng to'" @click="zoom = !zoom">
-            <ZoomOut v-if="zoom" /><ZoomIn v-else />
-          </button>
-        </div>
-        <p v-if="failed">Đã chuyển sang 2D vì WebGL không khả dụng.</p>
-        <p v-else-if="!flat && !top && !zoom" class="tip"><MousePointer2 />Kéo để xoay bàn cờ</p>
+          <div class="tools">
+            <button v-if="!failed" :class="{ on: !flat && !top }" @click="view(false)">
+              <Box />Nghiêng
+            </button>
+            <button v-if="!failed" :class="{ on: !flat && top }" @click="view(true)">
+              <Scan />Trên cao
+            </button>
+            <button :class="{ on: flat }" @click="flat = true"><Grid2x2 />2D</button>
+            <button
+              v-if="!flat"
+              aria-label="Khôi phục camera"
+              title="Khôi phục camera"
+              @click="home"
+            >
+              <RotateCcw />
+            </button>
+            <button :aria-label="zoom ? 'Thu nhỏ' : 'Phóng to'" @click="zoom = !zoom">
+              <ZoomOut v-if="zoom" /><ZoomIn v-else />
+            </button>
+          </div>
+          <p v-if="failed">Đã chuyển sang 2D vì WebGL không khả dụng.</p>
+          <p v-else-if="!flat && !top && !zoom" class="tip"><MousePointer2 />Kéo để xoay bàn cờ</p>
+        </template>
       </section>
       <aside>
-        <template v-if="!match.active">
+        <template v-if="solo">
+          <div class="eyebrow">{{ rule === 'five' ? 'CARO 5 QUÂN' : 'TỰ DO' }}</div>
+          <h1>Oẳn tù tì</h1>
+          <p>Kéo thắng Bao, Bao thắng Búa, Búa thắng Kéo. Người thắng cầm X và đi trước.</p>
+          <button class="wide" @click="solo = false"><House />Về menu</button>
+        </template>
+        <template v-else-if="!match.active">
           <div class="eyebrow"><span></span> BÀN CỜ 15 × 15</div>
           <h1>Thiết lập ván</h1>
           <button class="wide tournament" @click="net.open = true">
@@ -245,17 +281,6 @@ function menu() {
             </button>
           </div>
           <template v-if="draft.mode === 'bot'">
-            <h3>Chọn quân <small> X đi trước</small></h3>
-            <div class="row choose">
-              <button
-                v-for="s in ['X', 'O'] as const"
-                :key="s"
-                :class="{ on: draft.human === s }"
-                @click="draft.human = s"
-              >
-                <Mascot :side="s" :active="draft.human === s" /><strong :class="s">{{ s }}</strong>
-              </button>
-            </div>
             <h3>Độ khó</h3>
             <div class="row">
               <button
@@ -268,6 +293,38 @@ function menu() {
               </button>
             </div></template
           >
+          <h3>
+            Ai đi trước
+            <small>{{
+              draft.toss
+                ? 'Thắng thì cầm X, đi trước'
+                : draft.mode === 'local'
+                  ? 'Người 1 cầm X'
+                  : draft.human === 'X'
+                    ? 'Bạn cầm X, đi trước'
+                    : 'Máy cầm X, đi trước'
+            }}</small>
+          </h3>
+          <div class="row choose">
+            <button class="draw" :class="{ on: draft.toss }" @click="choose(true)">
+              <span><HandSign v-for="h in hands" :key="h" :hand="h" /></span>Oẳn tù tì
+            </button>
+            <template v-if="draft.mode === 'bot'">
+              <button
+                v-for="s in ['X', 'O'] as const"
+                :key="s"
+                :class="{ on: !draft.toss && draft.human === s }"
+                @click="choose(false, s)"
+              >
+                <Mascot :side="s" :active="!draft.toss && draft.human === s" /><strong :class="s">{{
+                  s
+                }}</strong>
+              </button>
+            </template>
+            <button v-else :class="{ on: !draft.toss }" @click="choose(false)">
+              <Mascot side="X" :active="!draft.toss" />Người 1
+            </button>
+          </div>
           <h3>Luật chơi</h3>
           <div class="row">
             <button :class="{ on: rule === 'five' }" @click="draft.rule = 'five'">
@@ -290,10 +347,14 @@ function menu() {
           </div>
           <h1 aria-live="polite">{{ status }}</h1>
           <p v-if="net.active" class="identity">
-            {{ net.owner ? 'Chủ phòng · ' : '' }}Bạn cầm {{ net.side }} · Phòng
-            {{ net.room?.code }} · Vòng {{ net.round }}/{{ net.room?.limit }}
+            {{ net.owner ? 'Chủ phòng · ' : ''
+            }}{{ deciding ? '' : 'Bạn cầm ' + net.side + ' · ' }}Phòng {{ net.room?.code }} · Vòng
+            {{ net.round }}/{{ net.room?.limit }}
           </p>
-          <div class="row players">
+          <p v-if="deciding">
+            Kéo thắng Bao, Bao thắng Búa, Búa thắng Kéo. Hết giờ mà chưa chọn thì đối thủ đi trước.
+          </p>
+          <div v-else class="row players">
             <div
               v-for="s in ['X', 'O'] as const"
               :key="s"
@@ -311,7 +372,7 @@ function menu() {
                   net.active
                     ? net.label(s)
                     : g.config.mode === 'local'
-                      ? 'Người ' + (s === 'X' ? 1 : 2)
+                      ? 'Người ' + (s === g.config.human ? 1 : 2)
                       : g.config.human === s
                         ? 'Bạn'
                         : 'Máy · ' + levels[g.config.level]
@@ -360,7 +421,11 @@ function menu() {
       <button class="close" aria-label="Đóng" @click="dialog?.close()"><X /></button>
       <template v-if="help"
         ><h2>Hướng dẫn</h2>
-        <p>X đi trước. Đặt quân vào ô trống để nối hàng ngang, dọc hoặc chéo.</p>
+        <p>
+          Oẳn tù tì để chọn người đi trước: Kéo thắng Bao, Bao thắng Búa, Búa thắng Kéo. Người thắng
+          cầm X và đi trước.
+        </p>
+        <p>Đặt quân vào ô trống để nối hàng ngang, dọc hoặc chéo.</p>
         <p>
           Caro 5 quân cần đúng 5 quân, không bị đối thủ chặn cả hai đầu. Mép bàn không tính là chặn.
           Luật Tự do cho phép từ 5 quân, kể cả bị chặn hai đầu.

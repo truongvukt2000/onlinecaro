@@ -1,9 +1,30 @@
 .choose button {
   height: 68px;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.choose svg {
+  flex-shrink: 1;
+  min-width: 0;
 }
 .choose .buddy {
-  width: 70px;
+  width: 54px;
+}
+.choose .draw {
+  flex: 1.2;
+  flex-direction: column;
+  gap: 2px;
+}
+.choose .draw span {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+.choose .draw .hand {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
 }
 .players div {
   --glow: #4de6ff;
@@ -61,6 +82,13 @@
   }
   .choose .buddy {
     width: 50px;
+  }
+  .choose .draw {
+    gap: 0;
+  }
+  .choose .draw .hand {
+    width: 25px;
+    height: 25px;
   }
   .playing aside {
     padding: 12px;

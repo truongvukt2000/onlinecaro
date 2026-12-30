@@ -39,7 +39,7 @@ describe.each(['easy', 'medium', 'hard'] as const)('%s', (level) => {
     expect(time).toBeLessThanOrEqual(1520)
   })
 })
-const bot: Config = { mode: 'bot', rule: 'five', level: 'hard', human: 'X' }
+const bot: Config = { mode: 'bot', rule: 'five', level: 'hard', human: 'X', toss: false }
 const jobs: { reply: (i: number) => void; error: () => void; stop: () => void }[] = []
 let raw: string
 beforeEach(() => {

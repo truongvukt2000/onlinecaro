@@ -5,6 +5,7 @@ test('context loss during bot turn keeps the request', async ({ page }) => {
   page.on('worker', (worker) => workers.push(worker.url()))
   await page.goto('./')
   await page.getByText('Khó', { exact: true }).click()
+  await page.getByRole('button', { name: 'X', exact: true }).click()
   await page.getByText('Bắt đầu chơi').click()
   const canvas = page.locator('canvas')
   await canvas.click()
@@ -23,6 +24,7 @@ test('context loss during bot turn keeps the request', async ({ page }) => {
 test('full 3D local match and replay', async ({ page }) => {
   await page.goto('./')
   await page.getByText('Hai người').click()
+  await page.getByText('Người 1', { exact: true }).click()
   await page.getByText('Trên cao').click()
   await page.getByText('Bắt đầu chơi').click()
   const canvas = page.locator('canvas')
