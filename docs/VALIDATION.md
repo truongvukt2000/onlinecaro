@@ -1,5 +1,33 @@
 # Kiểm chứng Caro 3D V1
 
+## Xem bàn khác trong giải, BO3, chung kết BO5 và chơi lại · 30/12/2026
+
+Bản [GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) tại [d5478ea](https://github.com/truongvukt2000/onlinecaro/commit/d5478ea) dùng [mã nguồn 43f306d](https://github.com/truongvukt2000/onlinecaro/commit/43f306d) và Worker `caro-3d-rooms` phiên bản `d2cc6c13`. Trang trả về HTTP 200. Đã so sánh trực tiếp 24/24 tệp HTML, CSS, JavaScript và phông chữ trên web với nhánh phát hành và bản build Pages, nội dung trùng từng byte.
+
+| Tình huống | Kết quả quan sát |
+| --- | --- |
+| 5 người, 2 bàn và 1 lượt nghỉ | Người nghỉ được 1 điểm, chuyển giữa hai bàn. Người đã đánh xong BO3 với tỉ số 2–0 có thể mở bàn còn lại, trở về bàn của mình rồi xem tiếp. Cả ba người đang chờ nhận được 12 nước đi ở bàn này. Khi sang vòng 2, người vừa nghỉ trở lại màn hình oẳn tù tì. |
+| 4 người, 2 vòng BO3 và 1 khán giả | Chỉ hai người đứng đầu đấu BO5. Người đứng thứ hai thắng chung kết 3–0, đứng thứ nhất chung cuộc. Điểm và Buchholz của các vòng trước giữ nguyên. Hai người còn lại được xem chung kết. |
+| 2 người | Vào thẳng BO5. Hòa oẳn tù tì rồi ra lại, tải lại trang giữa chừng, thắng bằng 5 quân, bên thua chọn đi trước ở ván 2 và đi sau ở ván 3. Chủ phòng mở lại giải với cùng người và mã phòng, tỉ số về 0–0. |
+| Quyền xem | Thử vào từ danh sách, nhập mã và mở link xem bằng trình duyệt có ghế. Không lộ tay chưa công bố. Máy chủ từ chối khán giả quản lý phòng, ra tay, đặt quân, đầu hàng, chọn bên và mở lại giải. |
+| Đồng hồ và kết nối | Không có thao tác vẫn hết giờ từng ván, chọn bên tự động và chuyển vòng. Thử ngắt kết nối giữa ván, tải lại trong lúc chọn bên, bấm logo rồi vào lại đúng ghế. |
+| Chơi trên cùng máy | Bấm logo bằng chuột và bàn phím, thoát oẳn tù tì và tiếp tục ván đang lưu. Thử 2D, WebGL, chuyển camera, điều khiển cảm ứng mô phỏng và mất ngữ cảnh WebGL. |
+
+TypeScript, ESLint, build Node và build Pages đều đạt. Vitest đạt 79/79, gồm BO3 kết thúc 2–1, BO5 kết thúc 3–2, hòa đủ 225 ô, hết giờ, chống thao tác từ ván cũ và bảo toàn điểm khi đổi X/O.
+
+| Môi trường Playwright | Kết quả | Phạm vi |
+| --- | --- | --- |
+| Node.js và Socket.IO | 27 đạt, 7 bỏ qua | Kiểm tra bàn, đấu máy, chơi cùng máy và phòng online. Bảy bài riêng cho Worker chạy ở dòng dưới. |
+| Cloudflare Worker cục bộ | 20 đạt | Nhóm online, phòng, oẳn tù tì và giao thức Worker. 16 người chơi và 16 khán giả đồng thời xem đủ 8 bàn. Kết nối khán giả thứ 17 được từ chối. |
+| GitHub Pages và Worker thật | 33 đạt, 1 bỏ qua | Tất cả các bài trừ bài tạo đồng thời 33 kết nối chỉ chạy cục bộ. Có chờ đủ hai phút để kiểm tra việc xóa phòng vắng người. |
+
+### Ảnh từ Playwright trên Pages
+
+- [Nghỉ vòng](screenshots/online-bye.png) · [Đấu xong BO3](screenshots/online-watch-next.png) · [Xem bàn khác](screenshots/online-watch-player.png) · [Màn hình hẹp](screenshots/online-watch-bye.png)
+- [Chọn lượt](screenshots/online-choose.png) · [Khán giả ngoài giải](screenshots/online-spectator.png) · [Vô địch và bắt đầu lại](screenshots/online-results.png)
+
+Kiểm thử tự động dùng các phiên Chromium tách biệt trên một máy, cùng một kết nối Internet. Giao diện cảm ứng được mô phỏng. Người tham gia giải dùng luôn ghế hiện tại để xem trận khác.
+
 ## Máy trong phòng online, danh sách phòng và xóa phòng trống · 30/12/2026
 
 Bản Pages [35c38e6](https://github.com/truongvukt2000/onlinecaro/commit/35c38e6) dùng mã nguồn [be911b6](https://github.com/truongvukt2000/onlinecaro/commit/be911b6).

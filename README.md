@@ -19,6 +19,10 @@ Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép g�
 
 Khi đã đánh xong cả trận BO3 hoặc được nghỉ một vòng, bấm **Xem trận khác** ngay trên màn hình. Nút xuất hiện khi còn bàn đang đấu. Bạn có thể chọn **Xem bàn** trong lịch đấu, chuyển bàn trực tiếp khi đang xem, hoặc bấm **Về bàn của tôi** để xem lại bàn vừa kết thúc. Bạn giữ nguyên ghế và điểm, không cần mở tab mới hay nhập lại mã. Sang vòng mới, game tự đưa bạn về trận của mình. Nếu không vào chung kết, bạn tự chuyển sang xem trận BO5.
 
+[Màn hình khi được nghỉ](docs/screenshots/online-bye.png) · [Nút sau khi kết thúc trận](docs/screenshots/online-watch-next.png) · [Xem trên màn hình điện thoại](docs/screenshots/online-watch-bye.png)
+
+![Người chơi đã đấu xong đang xem bàn khác](docs/screenshots/online-watch-player.png)
+
 ## Mời khán giả ngoài giải
 
 - Bấm **Xem** ở danh sách phòng, hoặc chọn **Vào phòng**, nhập mã và chọn **Xem với tư cách khán giả**. Không cần nhập tên. Trong phòng chờ hoặc ở bảng xếp hạng, chọn **Sao chép link xem** để mời khán giả bằng đường dẫn kết thúc bằng `#watch/MÃ_PHÒNG`.
