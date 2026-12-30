@@ -1,13 +1,36 @@
 import { DurableObject } from 'cloudflare:workers'
 import { act, current, tick, view, type Action, type Entry, type Room } from '../src/game/swiss.ts'
-import { alphabet, checkName, startTournament } from '../src/game/lobby.ts'
+import { advance, nextBot } from '../src/game/bots.ts'
+import {
+  addBot,
+  alphabet,
+  checkName,
+  dropPlayer,
+  listing,
+  present,
+  startTournament,
+  type Listing,
+} from '../src/game/lobby.ts'
 import type { Packet, Reply } from '../src/network/protocol.ts'
 
-type Env = { ROOMS: DurableObjectNamespace<CaroRoom>; ORIGINS: string }
-type State = { room: Room; keys: Record<string, string>; updated: number; hostGone?: number }
-type Seat = { code: string; create: boolean; id?: string }
-const expiry = 24 * 60 * 60 * 1000
+type Env = {
+  ROOMS: DurableObjectNamespace<CaroRoom>
+  LOBBY: DurableObjectNamespace<CaroLobby>
+  ORIGINS: string
+  EMPTY_SECONDS: string | number
+}
+type State = {
+  room: Room
+  keys: Record<string, string>
+  hostGone?: number
+  emptySince?: number
+  listed?: { text: string; at: number }
+}
+type Seat = { code: string; create: boolean; id?: string; at?: number }
 const handover = 15000
+const sweep = 60000 // between checks for connections that died without closing
+const silence = 150000 // pages ping every 20 s, or every minute in the background
+const relist = 5 * 60000 // a listed room repeats its entry, which otherwise runs out
 const maxSockets = 40
 
 const pick = (max: number) =>
@@ -25,6 +48,8 @@ const post = (ws: WebSocket, r: Reply) => {
 export class CaroRoom extends DurableObject<Env> {
   private state?: State
   private alarmAt?: number
+  private sweepAt = 0
+  private lobby?: DurableObjectStub<CaroLobby>
   private rates = new WeakMap<WebSocket, { start: number; count: number }>()
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -67,14 +92,27 @@ export class CaroRoom extends DurableObject<Env> {
     this.gone(ws)
   }
 
-  async alarm() {
+  async alarm(info?: AlarmInvocationInfo) {
     this.alarmAt = undefined
     const s = this.state
     if (!s) return
     const now = Date.now()
-    if (now >= s.updated + expiry && !this.live().size) return this.wipe()
-    if (tick(s.room, now)) this.commit()
+    let changed = false
+    for (const ws of this.live().values()) {
+      const { at } = ws.deserializeAttachment() as Seat
+      const ping = this.ctx.getWebSocketAutoResponseTimestamp(ws)
+      if (now - Math.max(at ?? now, ping?.getTime() ?? 0) < silence) continue
+      ws.close(1001, 'silent')
+      changed = true
+    }
+    if (!this.live().size && now >= (s.emptySince ?? now) + this.grace) return this.wipe()
+    // After a failed attempt the bots do without a search.
+    if (advance(s.room, now, info?.isRetry ? 0 : undefined) || changed) this.commit()
     else this.save()
+  }
+
+  private get grace() {
+    return (Number(this.env.EMPTY_SECONDS) || 120) * 1000
   }
 
   private limited(ws: WebSocket) {
@@ -124,16 +162,18 @@ export class CaroRoom extends DurableObject<Env> {
           rounds: [],
           limit: 0,
           finished: false,
+          open: e.open === true,
         }
-        s = this.state = { room, keys: {}, updated: 0 }
+        s = this.state = { room, keys: {} }
       }
       id = crypto.randomUUID()
       s.room.players.push({ id, name })
       s.keys[id] = secret()
     }
-    ws.serializeAttachment({ code: s.room.code, create: false, id } satisfies Seat)
+    const at = Date.now()
+    ws.serializeAttachment({ code: s.room.code, create: false, id, at } satisfies Seat)
     post(ws, { type: 'ticket', code: s.room.code, token: s.keys[id]! })
-    tick(s.room, Date.now())
+    tick(s.room, at)
     this.commit()
   }
 
@@ -148,8 +188,13 @@ export class CaroRoom extends DurableObject<Env> {
     if (room.players[0]?.id === id && !room.rounds.length) {
       if (a.type === 'remove' && a.id !== id && room.players.some((p) => p.id === a.id))
         return this.remove(a.id)
+      if (a.type === 'bot') {
+        if (!addBot(room, a.level, crypto.randomUUID())) return reject('Phòng đã đủ 16 chỗ.')
+        return this.commit()
+      }
       if (a.type === 'start') {
-        if (!startTournament(room, a.limit, this.live().size, now, pick))
+        const online = present(room, this.live().keys()).length
+        if (!startTournament(room, a.limit, online, now, pick))
           return reject('Cần đủ người kết nối và số vòng hợp lệ.')
         return this.commit()
       }
@@ -170,8 +215,7 @@ export class CaroRoom extends DurableObject<Env> {
     if (ws) this.dismiss(ws)
     if (!s.room.rounds.length) {
       delete s.keys[id]
-      s.room.players = s.room.players.filter((p) => p.id !== id)
-      if (!s.room.players.length) return this.wipe()
+      if (!dropPlayer(s.room, id)) return this.wipe()
     }
     this.commit()
   }
@@ -183,10 +227,9 @@ export class CaroRoom extends DurableObject<Env> {
 
   private commit(except?: WebSocket) {
     const s = this.state!
-    s.updated = Date.now()
     this.save(except)
     const live = this.live(except)
-    const online = [...live.keys()]
+    const online = present(s.room, live.keys())
     const now = Date.now()
     for (const [me, ws] of live)
       post(ws, { type: 'state', snapshot: { room: view(s.room, me), online, me, now } })
@@ -196,14 +239,19 @@ export class CaroRoom extends DurableObject<Env> {
     const s = this.state!
     const { room } = s
     const now = Date.now()
-    const times: number[] = []
+    const live = this.live(except)
+    const times = [nextBot(room)]
+    if (live.size) {
+      delete s.emptySince
+      if (this.sweepAt <= now) this.sweepAt = now + sweep
+      times.push(this.sweepAt)
+    } else times.push((s.emptySince ??= now) + this.grace)
     if (room.rounds.length) {
       delete s.hostGone
       if (room.nextAt) times.push(room.nextAt)
       else if (!room.finished)
         for (const m of current(room)!.games) if (!m.result) times.push(m.deadline)
     } else {
-      const live = this.live(except)
       if (live.has(room.players[0]!.id)) delete s.hostGone
       else {
         s.hostGone ??= now
@@ -217,8 +265,7 @@ export class CaroRoom extends DurableObject<Env> {
         }
       }
     }
-    if (now >= s.updated + expiry) s.updated = now
-    times.push(s.updated + expiry)
+    this.announce(listing(room, live.size))
     this.ctx.storage.kv.put('state', s)
     const at = Math.min(...times)
     if (at !== this.alarmAt) {
@@ -227,7 +274,22 @@ export class CaroRoom extends DurableObject<Env> {
     }
   }
 
+  // Keep the list of rooms in step. A failed call is repeated with the next change or sweep.
+  private announce(entry?: Listing) {
+    const s = this.state!
+    const now = Date.now()
+    const text = entry ? JSON.stringify(entry) : ''
+    if (text === (s.listed?.text ?? '') && (!entry || now < s.listed!.at + relist)) return
+    s.listed = { text, at: now }
+    this.lobby ??= this.env.LOBBY.getByName('all')
+    this.lobby.put(s.room.code, entry).catch(() => {
+      this.lobby = undefined
+      s.listed = { text: '?', at: 0 }
+    })
+  }
+
   private async wipe() {
+    this.announce()
     this.state = undefined
     this.alarmAt = undefined
     await this.ctx.storage.deleteAlarm()
@@ -235,17 +297,39 @@ export class CaroRoom extends DurableObject<Env> {
   }
 }
 
+// The list of open rooms, one row each. A room that could not say goodbye runs out.
+export class CaroLobby extends DurableObject<Env> {
+  put(code: string, entry?: Listing) {
+    if (entry) this.ctx.storage.kv.put(code, { entry, at: Date.now() })
+    else this.ctx.storage.kv.delete(code)
+  }
+
+  list() {
+    const old = Date.now() - 2 * relist - sweep
+    const list: Listing[] = []
+    for (const [code, row] of [...this.ctx.storage.kv.list<{ entry: Listing; at: number }>()])
+      if (row.at > old) list.push(row.entry)
+      else this.ctx.storage.kv.delete(code)
+    return list
+  }
+}
+
 export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url)
     if (pathname === '/') return new Response('Caro 3D rooms\n')
+    const origin = req.headers.get('Origin')
+    if (origin && !env.ORIGINS.split(',').includes(origin))
+      return new Response('Origin not allowed', { status: 403 })
+    if (pathname === '/rooms' && req.method === 'GET') {
+      const headers: Record<string, string> = { 'Cache-Control': 'no-store', Vary: 'Origin' }
+      if (origin) headers['Access-Control-Allow-Origin'] = origin
+      return Response.json(await env.LOBBY.getByName('all').list(), { headers })
+    }
     const path = /^\/ws(?:\/([A-Z2-9]{6}))?$/.exec(pathname)
     if (!path) return new Response('Not found', { status: 404 })
     if (req.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
       return new Response('Expected a WebSocket', { status: 426 })
-    const origin = req.headers.get('Origin')
-    if (origin && !env.ORIGINS.split(',').includes(origin))
-      return new Response('Origin not allowed', { status: 403 })
     const visit = (code: string, query = '') =>
       env.ROOMS.getByName(code).fetch(new Request('https://room/' + code + query, req))
     if (path[1]) return visit(path[1])

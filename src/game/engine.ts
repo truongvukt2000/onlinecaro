@@ -1,6 +1,7 @@
 export type Side = 'X' | 'O'
 export type Rule = 'five' | 'free'
 export type Level = 'easy' | 'medium' | 'hard'
+export const levels: Record<Level, string> = { easy: 'Dễ', medium: 'Vừa', hard: 'Khó' }
 // human is the side of the person against the bot, or of player 1 when two people share.
 // toss lets rock, paper, scissors choose that side before each game.
 export type Config = {

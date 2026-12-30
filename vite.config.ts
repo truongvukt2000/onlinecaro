@@ -1,19 +1,19 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type PreviewServer, type ViteDevServer } from 'vite'
 import { Server } from 'node:http'
 import { attach } from './server/rooms.ts'
 import vue from '@vitejs/plugin-vue'
+function live(s: ViteDevServer | PreviewServer) {
+  if (s.httpServer instanceof Server)
+    s.middlewares.use('/rooms', attach(s.httpServer, process.env.CARO_DATA || ''))
+}
 export default defineConfig({
   base: './',
   plugins: [
     vue(),
     {
       name: 'caro-live',
-      configureServer(s) {
-        if (s.httpServer instanceof Server) attach(s.httpServer, process.env.CARO_DATA || '')
-      },
-      configurePreviewServer(s) {
-        if (s.httpServer instanceof Server) attach(s.httpServer, process.env.CARO_DATA || '')
-      },
+      configureServer: live,
+      configurePreviewServer: live,
     },
   ],
   build: {

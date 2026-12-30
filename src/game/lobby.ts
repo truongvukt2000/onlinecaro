@@ -1,3 +1,4 @@
+import { levels, type Level, type Rule } from './engine.ts'
 import { capacity, maxRounds, pair, type Room } from './swiss.ts'
 export const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export function checkName(value: unknown, room?: Room) {
@@ -5,10 +6,54 @@ export function checkName(value: unknown, room?: Room) {
   if (!name || name.length > 20 || /[\p{Cc}\p{Cf}]/u.test(name))
     throw Error('Tên cần từ 1 đến 20 ký tự.')
   if (room?.rounds.length) throw Error('Giải đã bắt đầu.')
-  if (room && room.players.length >= capacity) throw Error('Phòng đã đủ 16 người.')
+  if (room && room.players.length >= capacity) throw Error('Phòng đã đủ 16 chỗ.')
   if (room?.players.some((p) => p.name.toLowerCase() === name.toLowerCase()))
     throw Error('Tên này đã có trong phòng.')
   return name
+}
+// Everyone who can play now: the people connected, and the bots.
+export const present = (room: Room, people: Iterable<string>) => [
+  ...people,
+  ...room.players.filter((p) => p.bot).map((p) => p.id),
+]
+export function addBot(room: Room, level: Level, id: string) {
+  if (room.players.length >= capacity || !Object.keys(levels).includes(level)) return false
+  const base = 'Máy ' + levels[level].toLowerCase()
+  const taken = new Set(room.players.map((p) => p.name.toLowerCase()))
+  let name = base
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = base + ' ' + n
+  room.players.push({ id, name, bot: level })
+  return true
+}
+// Take a player out before the start. The first seat is the host's, so it goes to a person.
+// False when only bots are left.
+export function dropPlayer(room: Room, id: string) {
+  room.players = room.players.filter((p) => p.id !== id)
+  const i = room.players.findIndex((p) => !p.bot)
+  if (i > 0) room.players.unshift(...room.players.splice(i, 1))
+  return i >= 0
+}
+export const headcount = (people: number, bots: number) =>
+  people + '\u00a0người' + (bots ? ', ' + bots + '\u00a0máy' : '')
+// What the list of rooms shows to everyone. The seats are drawn at the start, so only a
+// waiting room still knows its host.
+export type Listing = {
+  code: string
+  host?: string
+  rule: Rule
+  seconds: number
+  people: number
+  bots: number
+  round: number
+  limit: number
+}
+export function listing(room: Room, online: number): Listing | undefined {
+  if (!room.open || !online || room.finished) return
+  const { code, rule, seconds, players, limit } = room
+  const bots = players.filter((p) => p.bot).length
+  const round = room.rounds.length
+  const host = round ? undefined : players[0]?.name
+  return { code, host, rule, seconds, people: players.length - bots, bots, round, limit }
 }
 export function startTournament(
   room: Room,

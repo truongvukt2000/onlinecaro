@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { io } from 'socket.io-client'
 import { current, seat, type Action, type Entry, type Snapshot } from '../game/swiss'
 import type { Hand } from '../game/toss'
+import type { Listing } from '../game/lobby'
 import { replay, type Side } from '../game/engine'
 import { cloud } from '../network/cloud'
 import type { Link, Sink } from '../network/protocol'
@@ -12,6 +13,20 @@ import type { Link, Sink } from '../network/protocol'
 const roomsUrl: string = import.meta.env.VITE_ROOMS_URL || ''
 export const directMode =
   !roomsUrl && (location.hostname.endsWith('.github.io') || import.meta.env.VITE_DIRECT === '1')
+// The private ticket that lets this browser return to its seat in a room.
+export function ticket(code: string) {
+  try {
+    return localStorage.getItem('caro-room-' + code) || ''
+  } catch {
+    return ''
+  }
+}
+export async function openRooms(): Promise<Listing[]> {
+  const base = roomsUrl.replace(/^ws/, 'http').replace(/\/+$/, '')
+  const res = await fetch(base + '/rooms', { signal: AbortSignal.timeout(8000) })
+  if (!res.ok) throw Error('Rooms: ' + res.status)
+  return res.json()
+}
 export const useOnline = defineStore('online', () => {
   const socket = io({ autoConnect: false, transports: ['websocket'], timeout: 5000 })
   let peer: Link | undefined
@@ -158,7 +173,11 @@ export const useOnline = defineStore('online', () => {
       return
     }
     if (round.value && !room.value.finished) {
-      if (confirm('Đồng hồ vẫn chạy khi rời giải. Giữ đường dẫn để vào lại trên trình duyệt này.'))
+      if (
+        confirm(
+          'Đồng hồ vẫn chạy khi rời giải. Bạn có thể vào lại từ trình duyệt này, miễn là phòng còn người. Phòng trống sẽ bị xóa sau 2 phút.',
+        )
+      )
         close()
     } else if (round.value) close()
     else send({ type: 'leave' })
@@ -234,21 +253,9 @@ export const useOnline = defineStore('online', () => {
       message.value = 'Mã phòng không hợp lệ.'
       return
     }
-    let token = ''
-    try {
-      token = localStorage.getItem('caro-room-' + code) || ''
-    } catch {
-      /* session only */
-    }
-    enter({ name, code, token, rule: 'five', seconds: 60 })
+    enter({ name, code, token: ticket(code), rule: 'five', seconds: 60 })
   }
-  if (code.value && /^[A-Z2-9]{6}$/.test(code.value)) {
-    try {
-      if (localStorage.getItem('caro-room-' + code.value)) join('', code.value)
-    } catch {
-      /* manual join */
-    }
-  }
+  if (ticket(code.value)) join('', code.value)
   onScopeDispose(close)
   return {
     owner,
