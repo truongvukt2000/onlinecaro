@@ -281,15 +281,24 @@ function outcome(m: Match) {
           </template>
           <template v-else>
             <p v-if="net.viewer || (net.final && !net.mine)"><Eye /> Bạn đang theo dõi giải.</p>
-            <p v-else-if="!net.mine">Vòng này bạn nghỉ và được cộng 1 điểm.</p>
+            <p v-else-if="net.resting" class="rest">Vòng này bạn nghỉ và được cộng 1 điểm.</p>
             <p v-if="net.room.nextAt">
               {{ net.nextFinal ? 'Chung kết BO5' : 'Vòng tiếp theo' }} sau {{ net.duration }} giây
             </p>
-            <p v-else-if="net.mine?.result">Đang chờ các bàn khác kết thúc.</p>
+            <p v-else-if="net.mine?.result">Bạn đã đấu xong trận của mình.</p>
+            <template v-if="net.waitingPlayer">
+              <button class="primary" @click="net.showGame(net.liveTable)">
+                <Eye />Xem trận khác
+              </button>
+              <p>
+                Chọn bàn bên dưới hoặc chuyển bàn khi đang xem.
+                {{ net.round === net.room.limit ? 'Chung kết sẽ tự mở.' : 'Vòng mới sẽ tự mở.' }}
+              </p>
+            </template>
           </template>
           <button
             v-if="net.mine"
-            :class="net.room.finished ? 'wide' : 'primary'"
+            :class="net.room.finished || net.waitingPlayer ? 'wide' : 'primary'"
             @click="net.showGame()"
           >
             {{
@@ -301,17 +310,6 @@ function outcome(m: Match) {
                   ' giây'
             }}
           </button>
-          <button v-if="!net.room.finished" class="wide" @click="copy(true)">
-            <Eye />Sao chép link xem
-          </button>
-          <p v-if="copied" role="status">{{ copied }}</p>
-          <input
-            v-if="manual"
-            aria-label="Liên kết xem"
-            readonly
-            :value="manual"
-            @focus="($event.target as HTMLInputElement).select()"
-          />
           <label
             >Lịch đấu<select v-model="viewed">
               <option v-for="i in net.round" :key="i" :value="i">
@@ -339,6 +337,17 @@ function outcome(m: Match) {
             </button>
           </div>
           <p v-if="page?.bye">{{ net.player(page.bye) }} nghỉ · +1 điểm</p>
+          <button v-if="!net.room.finished" class="wide" @click="copy(true)">
+            <Eye />Sao chép link xem
+          </button>
+          <p v-if="copied" role="status">{{ copied }}</p>
+          <input
+            v-if="manual"
+            aria-label="Liên kết xem"
+            readonly
+            :value="manual"
+            @focus="($event.target as HTMLInputElement).select()"
+          />
         </aside>
         <aside>
           <h2><Users /> {{ net.round ? 'Bảng xếp hạng' : 'Người chơi' }}</h2>
@@ -559,6 +568,12 @@ td svg {
   gap: 8px;
 }
 .format {
+  color: #ffdc83;
+}
+.rest {
+  font-weight: 600;
+  font-size: 16px;
+  margin: 0;
   color: #ffdc83;
 }
 .pair-score span {

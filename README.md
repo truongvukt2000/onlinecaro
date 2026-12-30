@@ -15,11 +15,15 @@ Bàn 15 × 15, giao diện tiếng Việt. Chơi giải Thụy Sĩ online, đấ
 
 Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng X/O khi ghép. Nếu oẳn tù tì hòa 5 lần hoặc không ai ra tay thì giữ quân X/O theo lượt ghép. Nếu lẻ người, ưu tiên cho người chưa nghỉ ở nhóm cuối bảng nghỉ. Thắng **một trận** hoặc nghỉ được 1 điểm, thua 0 điểm. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm.
 
-## Xem trực tiếp
+## Xem trận khác khi đang dự giải
+
+Khi đã đánh xong cả trận BO3 hoặc được nghỉ một vòng, bấm **Xem trận khác** ngay trên màn hình. Nút xuất hiện khi còn bàn đang đấu. Bạn có thể chọn **Xem bàn** trong lịch đấu, chuyển bàn trực tiếp khi đang xem, hoặc bấm **Về bàn của tôi** để xem lại bàn vừa kết thúc. Bạn giữ nguyên ghế và điểm, không cần mở tab mới hay nhập lại mã. Sang vòng mới, game tự đưa bạn về trận của mình. Nếu không vào chung kết, bạn tự chuyển sang xem trận BO5.
+
+## Mời khán giả ngoài giải
 
 - Bấm **Xem** ở danh sách phòng, hoặc chọn **Vào phòng**, nhập mã và chọn **Xem với tư cách khán giả**. Không cần nhập tên. Trong phòng chờ hoặc ở bảng xếp hạng, chọn **Sao chép link xem** để mời khán giả bằng đường dẫn kết thúc bằng `#watch/MÃ_PHÒNG`.
 - Mỗi phòng nhận tối đa 16 khán giả ngoài 16 ghế thi đấu. Khán giả xem trực tiếp bàn 2D hoặc 3D, chuyển bàn, xem tỉ số và xếp hạng. Máy chủ giữ kín lựa chọn oẳn tù tì cho đến khi công bố, chặn mọi lệnh thi đấu và quản lý phòng từ khán giả.
-- Người được nghỉ hoặc đã đấu xong có thể bấm **Xem bàn** trong bảng xếp hạng. Những người không vào chung kết tự chuyển sang xem trận BO5. Khán giả không giữ phòng mở khi mọi người chơi đã rời.
+- Khán giả không giữ phòng mở khi mọi người chơi đã rời.
 
 ![Khán giả xem trực tiếp](docs/screenshots/online-spectator.png)
 

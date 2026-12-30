@@ -148,6 +148,9 @@ const players = computed(() => {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.name span {
+  margin-right: 4px;
+}
 .pips {
   gap: 4px;
   margin-top: 5px;

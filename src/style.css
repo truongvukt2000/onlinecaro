@@ -107,7 +107,7 @@ button,
   padding: 0 15px;
   transition: background 0.16s;
 }
-button:hover:not(:disabled) {
+button:hover:not(:disabled, [aria-disabled='true']) {
   background: #263b56;
 }
 button:focus-visible {
@@ -424,6 +424,10 @@ button.tournament:hover:not(:disabled) {
 .identity {
   font-size: 13px;
   color: var(--accent);
+}
+.playing .watch-live,
+.playing .watch-note {
+  margin: 8px 0 12px;
 }
 @media (max-width: 760px) {
   main:not(.playing) .viewport {

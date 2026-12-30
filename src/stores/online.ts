@@ -64,6 +64,7 @@ export const useOnline = defineStore('online', () => {
   const nextFinal = computed(() => !!room.value && beforeFinal(room.value))
   const viewer = computed(() => spectator(me.value))
   const mine = computed(() => games.value.find((m) => seat(m, me.value)))
+  const resting = computed(() => last.value?.bye === me.value)
   const watchIndex = ref<number>()
   const game = computed(() =>
     watchIndex.value === undefined ? mine.value : games.value[watchIndex.value],
@@ -74,9 +75,13 @@ export const useOnline = defineStore('online', () => {
   const choosing = computed(() => game.value && chooser(game.value))
   const key = computed(() => turnKey(room.value!, game.value!))
   const canWatch = computed(() => !mine.value || !!mine.value.result)
+  const liveTable = computed(() => (canWatch.value ? games.value.findIndex((m) => !m.result) : -1))
+  const waitingPlayer = computed(
+    () => (resting.value || !!mine.value?.result) && liveTable.value >= 0,
+  )
   function showGame(index?: number) {
     if (index !== undefined && (!canWatch.value || !games.value[index])) return
-    watchIndex.value = index
+    watchIndex.value = index !== undefined && games.value[index] !== mine.value ? index : undefined
     show.value = true
   }
   const active = computed(() => !!game.value && show.value)
@@ -341,6 +346,9 @@ export const useOnline = defineStore('online', () => {
     nextFinal,
     games,
     mine,
+    resting,
+    liveTable,
+    waitingPlayer,
     watchIndex,
     watching,
     viewer,

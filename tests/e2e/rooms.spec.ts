@@ -118,7 +118,7 @@ test('a person plays a tournament against bots', async ({ browser }) => {
   await expect(p.locator('.flat button').nth(112)).toHaveText('X')
   p.once('dialog', (d) => d.accept())
   await button(p, 'Đầu hàng').click()
-  await expect(p.locator('.identity')).toContainText('Khán giả', { timeout: 150000 })
+  await expect(p.locator('.identity')).toContainText('Đang xem', { timeout: 150000 })
   await expect(p.locator('.series')).toContainText('Chung kết · BO5')
   await button(p, 'Kết quả giải').click({ timeout: 190000 })
   await expect(p.locator('.champ')).toContainText('Máy')

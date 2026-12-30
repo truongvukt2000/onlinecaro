@@ -53,6 +53,138 @@ async function resign(p: Page) {
   p.once('dialog', (d) => d.accept())
   await button(p, 'Đầu hàng').click()
 }
+
+test('bye and finished players watch the other BO3 and take their own seats next round', async ({
+  browser,
+}) => {
+  test.setTimeout(95000)
+  const people = ['Minh', 'Linh', 'Tuấn', 'An', 'Hà']
+  const pages: Page[] = []
+  const errors: string[] = []
+  let code = ''
+  try {
+    for (const name of people) {
+      const p = await browser.newPage()
+      p.on('pageerror', (err) => errors.push(err.message))
+      pages.push(p)
+      await p.goto('./')
+      await button(p, '2D').click()
+      await button(p, 'Giải Thụy Sĩ online').click()
+      await p.getByLabel('Tên của bạn').fill(name)
+      if (!code) {
+        await p.getByLabel('Hiện phòng trong danh sách').uncheck()
+        await button(p, 'Mở phòng').click()
+        code = (await p.getByLabel('Liên kết mời').inputValue()).slice(-6)
+      } else {
+        await button(p, 'Vào phòng').click()
+        await p.getByLabel('Mã phòng').fill(code)
+        await button(p, 'Tham gia').click()
+      }
+      await expect(p.locator('h1')).toHaveText('Phòng chờ', { timeout: 15000 })
+    }
+    const host = pages[0]!
+    await expect(host.locator('.person')).toHaveCount(5)
+    await host.getByLabel('Số vòng').selectOption('2')
+    await button(host, 'Bắt đầu giải').click()
+    const playing: Page[] = []
+    const idle: Page[] = []
+    for (const p of pages) {
+      await expect(p.locator('.series, .rest')).toHaveCount(1)
+      if (await p.locator('.rest').count()) idle.push(p)
+      else playing.push(p)
+    }
+    expect(idle).toHaveLength(1)
+    const bye = idle[0]!
+    await expect(bye.locator('.rest')).toContainText('1 điểm')
+    await expect(bye.locator('tbody tr.mine td').last()).toHaveText('1')
+    await expect(bye.getByRole('button', { name: /Xem bàn/ })).toHaveCount(2)
+    await shot(bye, 'bye')
+    await bye.setViewportSize({ width: 390, height: 844 })
+    await expect(button(bye, 'Xem trận khác')).toBeInViewport()
+    await button(bye, 'Xem trận khác').click()
+    await expect(bye.locator('.watch-note')).toContainText('nghỉ vòng này')
+    await expect(button(bye, 'Búa')).toHaveCount(0)
+    await expect(button(bye, 'Đầu hàng')).toHaveCount(0)
+    const table = bye.getByLabel('Chọn bàn để xem')
+    await table.selectOption('1')
+    const atTable = async (i: number) => {
+      const caption = await bye.locator('figcaption').nth(i).innerText()
+      return pages[people.indexOf(caption.split('\n')[0]!.trim())]!
+    }
+    const liveX = await atTable(0),
+      liveO = await atTable(1)
+    const [winner, loser] = playing.filter((p) => p !== liveX && p !== liveO)
+    await button(liveX, 'Búa').click()
+    await expect(liveO.locator('.duel')).toContainText('Đã chọn')
+    await expect(bye.locator('.duel')).not.toContainText('Búa')
+    await button(liveO, 'Kéo').click()
+    await button(winner, 'Búa').click()
+    await button(loser, 'Kéo').click()
+    await expect(bye.locator('.flat')).toBeVisible({ timeout: 7500 })
+    await liveX.locator('.flat button').nth(112).click()
+    await expect(bye.locator('.flat button').nth(112)).toHaveText('X')
+    await expect(button(liveO, 'Xem trận khác')).toHaveCount(0)
+    await button(liveO, 'Xếp hạng').click()
+    await expect(liveO.locator('.watch')).toHaveCount(0)
+    await liveO.getByRole('button', { name: /Trở lại bàn/ }).click()
+    await resign(loser)
+    await expect(button(loser, 'Đi sau')).toBeVisible()
+    await expect(button(loser, 'Xem trận khác')).toHaveCount(0)
+    await button(loser, 'Đi sau').click()
+    for (const [i, cell] of [110, 95, 111, 96, 112, 97, 113, 98, 114].entries()) {
+      const p = i % 2 ? loser : winner
+      await p.locator('.flat button').nth(cell).click()
+    }
+    await expect(winner.locator('.flat .win')).toHaveCount(5)
+    for (const p of [winner, loser]) {
+      await expect(button(p, 'Xem trận khác')).toBeVisible()
+      if (p === winner) await shot(p, 'watch-next')
+      await button(p, 'Xem trận khác').click()
+      await expect(p.locator('.watch-note')).toContainText('đã đấu xong')
+      await expect(p.locator('.flat button').nth(112)).toHaveText('X')
+      await expect(p.locator('.flat button').nth(113)).toBeDisabled()
+      await expect(button(p, 'Đầu hàng')).toHaveCount(0)
+      await expect(p).toHaveURL(new RegExp('#' + code + '$'))
+    }
+    await button(winner, 'Về bàn của tôi').click()
+    await expect(winner.locator('h1')).toContainText('Bạn thắng trận')
+    await button(winner, 'Xem trận khác').click()
+    await liveO.locator('.flat button').nth(113).click()
+    for (const p of [bye, winner, loser])
+      await expect(p.locator('.flat button').nth(113)).toHaveText('O')
+    for (const [i, cell] of [96, 128, 110, 111, 142, 127, 80, 64, 95, 125].entries()) {
+      const p = i % 2 ? liveO : liveX
+      await p.locator('.flat button').nth(cell).click()
+    }
+    for (const p of [bye, winner, loser]) {
+      await expect(p.locator('.flat button').nth(125)).toHaveText('O')
+      await expect(p.locator('.flat button[aria-disabled="true"]')).toHaveCount(225)
+    }
+    await shot(bye, 'watch-bye')
+    await shot(winner, 'watch-player')
+    await resign(liveO)
+    await expect(button(bye, 'Đi sau')).toHaveCount(0)
+    await expect(button(winner, 'Đi trước')).toHaveCount(0)
+    await button(liveO, 'Đi trước').click()
+    await expect(bye.locator('.series')).toContainText('Ván 2')
+    await resign(liveO)
+    await expect(bye.locator('.series')).toContainText('Vòng 2/2', { timeout: 20000 })
+    await expect(button(bye, 'Búa')).toBeVisible()
+    const next = await Promise.all(
+      pages.map(async (p) => {
+        await expect(p.locator('.series, .league-head').first()).toContainText(/Vòng 2 ?\/ ?2/)
+        await expect(p.locator('.watch-note')).toHaveCount(0)
+        return await button(p, 'Búa').isVisible()
+      }),
+    )
+    expect(next.filter(Boolean)).toHaveLength(4)
+    expect(next[pages.indexOf(winner)] || next[pages.indexOf(loser)]).toBe(true)
+    expect(errors).toEqual([])
+  } finally {
+    await Promise.all(pages.map((p) => p.context().close()))
+  }
+})
+
 test('online BO5, reload, loser chooses sides, host reopens the same room', async ({ browser }) => {
   test.setTimeout(105000)
   const { pages, errors } = await create(browser, 2)
@@ -212,7 +344,7 @@ test('four simultaneous players, live spectator, two BO3 rounds and a BO5 upset'
   for (const p of pages) {
     await expect(p.locator('.series')).toContainText('Chung kết · BO5')
     if (await button(p, 'Búa').count()) finalists.push(p)
-    else await expect(p.locator('.identity')).toContainText('Khán giả')
+    else await expect(p.locator('.identity')).toContainText('Đang xem')
   }
   expect(finalists).toHaveLength(2)
   expect(finalists[0]).toBe(pages[0])

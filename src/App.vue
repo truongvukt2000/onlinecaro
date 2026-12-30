@@ -19,6 +19,7 @@ import {
   Settings2,
   X,
   MousePointer2,
+  Eye,
 } from '@lucide/vue'
 import { useOnline } from './stores/online'
 import Tournament from './components/Tournament.vue'
@@ -91,6 +92,11 @@ function playerStatus(side: Side) {
 function clearSelection() {
   selected.value = undefined
 }
+// An idle player can be far down a list of tables on a phone when their own
+// match starts. Bring the toss and its countdown into view immediately.
+watch([() => net.round, () => net.active], () => {
+  if (net.active) window.scrollTo(0, 0)
+})
 watch(
   [() => net.active, () => net.round, () => net.watchIndex, () => net.game?.series?.game],
   () => {
@@ -133,9 +139,7 @@ const onlineStatus = computed(() => {
           ? net.label(end.result) + ' thắng'
           : net.side === end.result
             ? 'Bạn thắng'
-            : 'Bạn thua') +
-          (m.series ? (m.result ? ' trận' : ' ván ' + m.series.game) : '') +
-          (end.reason === 'time' ? ' · hết giờ' : end.reason === 'resign' ? ' · đầu hàng' : '')
+            : 'Bạn thua') + (m.series ? (m.result ? ' trận' : ' ván ' + m.series.game) : '')
   if (!net.connected) return 'Đang kết nối lại…'
   if (net.toss) return 'Oẳn tù tì' + (net.toss.until ? '' : ' · ' + net.duration + 's')
   return (
@@ -147,6 +151,16 @@ const onlineStatus = computed(() => {
     ' · ' +
     net.duration +
     's'
+  )
+})
+const endReason = computed(() => {
+  const end = net.between ?? net.game
+  if (!end?.result || end.result === 'draw' || (end.reason !== 'time' && end.reason !== 'resign'))
+    return ''
+  const loser = end.result === 'X' ? 'O' : 'X'
+  return (
+    (net.side === loser ? 'Bạn' : net.label(loser)) +
+    (end.reason === 'time' ? ' đã hết giờ.' : ' đã đầu hàng.')
   )
 })
 const deciding = computed(() => net.active && !!net.toss && !net.toss.until)
@@ -383,14 +397,36 @@ function goHome() {
             {{ rule === 'five' ? 'CARO 5 QUÂN' : 'TỰ DO' }} · {{ match.history.length }} NƯỚC
           </div>
           <h1 aria-live="polite">{{ status }}</h1>
+          <p v-if="net.active && endReason" class="end-reason">{{ endReason }}</p>
           <p v-if="net.active" class="identity">
-            {{ net.watching ? 'Khán giả · ' : net.host ? 'Chủ phòng · ' : ''
+            {{
+              net.viewer
+                ? 'Khán giả · '
+                : net.watching
+                  ? 'Đang xem · '
+                  : net.host
+                    ? 'Chủ phòng · '
+                    : ''
             }}{{ deciding || net.watching ? '' : 'Bạn cầm ' + net.side + ' · ' }}Phòng
             {{ net.room?.code }}
-            <span v-if="net.snap?.viewers"> · {{ net.snap.viewers }} đang xem</span>
+            <span v-if="net.snap?.viewers"> · {{ net.snap.viewers }} khán giả</span>
             <span v-if="!net.game?.series"> · Vòng {{ net.round }}/{{ net.room?.limit }}</span>
           </p>
           <SeriesScore v-if="net.active && net.game?.series" />
+          <button
+            v-if="net.active && net.game?.result && net.liveTable >= 0"
+            class="primary watch-live"
+            @click="net.showGame(net.liveTable)"
+          >
+            <Eye />Xem trận khác
+          </button>
+          <p
+            v-if="net.watching && !net.viewer && !net.final && !net.room?.nextAt"
+            class="prompt watch-note"
+          >
+            {{ net.resting ? 'Bạn nghỉ vòng này (+1 điểm).' : 'Bạn đã đấu xong.' }}
+            {{ net.round === net.room?.limit ? 'Chung kết sẽ tự mở.' : 'Vòng mới sẽ tự mở.' }}
+          </p>
           <p v-if="deciding">
             {{
               net.watching
@@ -438,9 +474,6 @@ function goHome() {
             <p v-if="net.room?.nextAt" class="prompt">
               {{ net.nextFinal ? 'Chung kết BO5' : 'Vòng tiếp theo' }} sau {{ net.duration }} giây
             </p>
-            <p v-else-if="net.game?.result && !net.room?.finished" class="prompt">
-              Đang chờ các bàn khác…
-            </p>
             <div class="row actions">
               <button
                 v-if="!net.watching && !net.game?.result && !net.between"
@@ -450,6 +483,9 @@ function goHome() {
                 Đầu hàng
               </button>
               <button v-if="net.viewer" @click="net.leave"><House />Rời phòng</button>
+              <button v-if="net.watching && net.mine" @click="net.showGame()">
+                <Undo2 />Về bàn của tôi
+              </button>
               <button class="tournament" @click="net.show = false">
                 <Trophy />{{ net.room?.finished ? 'Kết quả giải' : 'Xếp hạng' }}
               </button>
