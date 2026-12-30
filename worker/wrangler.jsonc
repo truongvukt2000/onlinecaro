@@ -1,0 +1,16 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "caro-3d-rooms",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Pages allowed to open rooms, separated by commas.
+  "vars": { "ORIGINS": "https://truongvukt2000.github.io" },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "CaroRoom" }],
+  },
+  "exports": {
+    "CaroRoom": { "type": "durable-object", "storage": "sqlite" },
+  },
+}

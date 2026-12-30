@@ -1,15 +1,9 @@
 import { Peer, type DataConnection } from 'peerjs'
-import { act, tick, type Room, type Action, type Entry, type Snapshot } from '../game/swiss'
+import { act, tick, type Room, type Action, type Entry } from '../game/swiss'
 import { alphabet, checkName, startTournament } from '../game/lobby'
+import type { Link, Packet, Reply, Sink } from './protocol'
 
 type Saved = { owner: string; room: Room; keys: Record<string, string> }
-type Packet = { type: 'enter'; entry: Entry } | { type: 'action'; action: Action }
-type Reply =
-  | { type: 'state'; snapshot: Snapshot }
-  | { type: 'ticket'; code: string; token: string }
-  | { type: 'notice'; message: string }
-  | { type: 'left' }
-type Sink = (r: Reply) => void
 const pick = (max: number) =>
   Math.floor((crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32) * max)
 const roomId = (code: string) => 'onlinecaro-v1-' + code
@@ -118,7 +112,7 @@ function hostGame(data: Saved, local: Sink) {
   return { accept, update, send: (a: Action) => action(owner, a, local) }
 }
 
-export function direct(entry: Entry, reply: Sink, interrupted: (s: string) => void) {
+export function direct(entry: Entry, reply: Sink, interrupted: (s: string) => void): Link {
   let data: Saved | undefined
   if (!entry.code) {
     const code = Array.from({ length: 6 }, () => alphabet[pick(32)]).join('')
