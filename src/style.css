@@ -47,10 +47,22 @@ header {
   background: #091324b3;
 }
 .brand {
+  background: transparent;
+  color: #f7fbff;
+  border: 0;
+  padding: 0;
   font-size: 27px;
   font-weight: 700;
   letter-spacing: -1px;
   gap: 6px;
+}
+button.brand:hover:not(:disabled) {
+  background: transparent;
+  color: var(--accent);
+}
+.playing h1,
+.mini {
+  overflow-wrap: anywhere;
 }
 em,
 .X,

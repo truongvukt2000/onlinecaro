@@ -84,6 +84,67 @@ test('a hand is not sent to the opponent before both have chosen', async () => {
   b.ws.close()
 })
 
+test('spectator sockets stay read-only and cannot recover a seat through a watch link', async () => {
+  const a = await sit('', entry)
+  const { code, token } = a.ticket
+  const b = await sit(code, { ...entry, name: 'An', code })
+  const watch = dial('/ws/' + code)
+  expect(await watch.opened).toBe(true)
+  watch.enter({ ...entry, code, watch: true, token })
+  const snapshot = await watch.state((s) => s.viewers === 1)
+  expect(snapshot.online).toHaveLength(2)
+  expect(snapshot.room.players).toHaveLength(2)
+  expect(snapshot.online).not.toContain(snapshot.me)
+  expect(JSON.stringify(snapshot)).not.toContain(token)
+  const readOnly = async (action: Action) => {
+    watch.act(action)
+    expect((await watch.next('notice')).message).toContain('chỉ được xem')
+  }
+  await readOnly({ type: 'start', limit: 1 })
+  await readOnly({ type: 'remove', id: snapshot.room.players[0]!.id })
+  await readOnly({ type: 'bot', level: 'hard' })
+  a.act({ type: 'start', limit: 1 })
+  await watch.state((s) => !!s.room.rounds[0]?.final)
+  await readOnly(hand('paper'))
+  a.act(hand('paper'))
+  await b.state((s) => !!s.room.rounds[0]?.games[0]?.toss?.ready)
+  expect(JSON.stringify(watch.seen)).not.toContain('paper')
+  b.act(hand('rock'))
+  const opened = await watch.state((s) => !!s.room.rounds[0]?.games[0]?.toss?.until)
+  expect(opened.room.rounds[0]!.games[0]!.toss!.picks).toEqual({ X: 'paper', O: 'rock' })
+  await readOnly({ type: 'move', round: 1, ply: 0, i: 99 })
+  await readOnly({ type: 'resign', round: 1 })
+  a.act({ type: 'move', round: 1, ply: 0, i: 112 })
+  await watch.state((s) => s.room.rounds[0]?.games[0]?.moves[0]?.i === 112)
+  for (let game = 1; game <= 3; game++) {
+    b.act({ type: 'resign', round: 1, game })
+    if (game < 3) {
+      await watch.state(
+        (s) =>
+          s.room.rounds[0]?.games[0]?.series?.game === game &&
+          !!s.room.rounds[0]?.games[0]?.series?.between,
+      )
+      await readOnly({ type: 'choose', round: 1, game, side: 'X' })
+      a.act({ type: 'choose', round: 1, game, side: 'X' })
+      expect((await a.next('notice')).message).toContain('không hợp lệ')
+      b.act({ type: 'choose', round: 1, game, side: 'O' })
+      await b.state((s) => s.room.rounds[0]?.games[0]?.series?.game === game + 1)
+    }
+  }
+  await watch.state((s) => s.room.finished)
+  await readOnly({ type: 'restart', edition: 1 })
+  b.act({ type: 'restart', edition: 1 })
+  expect((await b.next('notice')).message).toContain('không hợp lệ')
+  a.act({ type: 'restart', edition: 1 })
+  await watch.state((s) => s.room.rounds.length === 0 && s.room.players.length === 2)
+  b.act({ type: 'leave' })
+  await b.next('left')
+  a.act({ type: 'leave' })
+  await a.next('left')
+  await watch.next('left')
+  for (const p of [a, b, watch]) p.ws.close()
+})
+
 test('rooms refuse other sites, unknown codes, forged tickets and junk', async () => {
   expect(await dial('/ws', 'https://example.com').opened).toBe(false)
   expect(await dial('/ws/abc').opened).toBe(false)
@@ -125,8 +186,58 @@ test('rooms refuse other sites, unknown codes, forged tickets and junk', async (
   await host.next('left')
 })
 
+test('a full room still takes 16 spectators who see all eight boards', async () => {
+  test.skip(
+    !!process.env.ROOMS_URL,
+    'Run the 33-connection capacity check on the local worker only',
+  )
+  const owner = await sit('', entry)
+  const { code } = owner.ticket
+  const players = [
+    owner,
+    ...(await Promise.all(
+      Array.from({ length: 15 }, (_, i) => sit(code, { ...entry, code, name: 'P' + i })),
+    )),
+  ]
+  const audience = Array.from({ length: 17 }, () => dial('/ws/' + code))
+  try {
+    const viewers = audience.slice(0, 16)
+    for (const c of viewers) {
+      expect(await c.opened).toBe(true)
+      c.enter({ ...entry, code, watch: true })
+    }
+    const ready = await owner.state((s) => s.viewers === 16)
+    expect(ready.room.players).toHaveLength(16)
+    expect(ready.online).toHaveLength(16)
+    const extra = audience[16]!
+    await extra.opened
+    extra.enter({ ...entry, code, watch: true })
+    expect((await extra.next('notice')).message).toContain('đủ 16 khán giả')
+    owner.act({ type: 'start', limit: 1 })
+    const active = await Promise.all(players.map((p) => p.state((s) => s.room.rounds.length === 1)))
+    const boards = active[0]!.room.rounds[0]!.games
+    expect(boards).toHaveLength(8)
+    const byId = new Map(active.map((s, i) => [s.me, players[i]!]))
+    for (const m of boards) {
+      byId.get(m.X)!.act(hand('rock'))
+      byId.get(m.O)!.act(hand('scissors'))
+    }
+    await owner.state((s) => s.room.rounds[0]!.games.every((m) => !!m.toss?.until))
+    for (const [i, m] of boards.entries()) byId.get(m.X)!.act({ type: 'move', round: 1, ply: 0, i })
+    for (const c of viewers) {
+      const live = await c.state(
+        (s) => s.room.rounds[0]?.games.every((m, i) => m.moves[0]?.i === i) === true,
+      )
+      expect(live.online).toHaveLength(16)
+      expect(live.viewers).toBe(16)
+    }
+  } finally {
+    for (const p of [...players, ...audience]) p.ws.close()
+  }
+})
+
 test('an idle room keeps its seats, move clock and next round', async () => {
-  test.setTimeout(95000)
+  test.setTimeout(140000)
   const a = await sit('', entry)
   const { code } = a.ticket
   const b = await sit(code, { ...entry, name: 'Linh', code })
@@ -134,7 +245,7 @@ test('an idle room keeps its seats, move clock and next round', async () => {
   await a.state((s) => s.online.length === 3)
   a.act({ type: 'start', limit: 2 })
   // No traffic from here on, so only the alarm can move the tournament along: first the
-  // toss that nobody answers, then the move, then the next round.
+  // toss, first loss, automatic choice, second loss, then the next round.
   const drawn = (await a.state((s) => s.room.rounds.length === 1)).room.rounds[0]!.games[0]!
   const tossed = await a.state((s) => !!s.room.rounds[0]?.games[0]?.toss?.until, 20000)
   const { X, toss, deadline } = tossed.room.rounds[0]!.games[0]!
@@ -142,11 +253,19 @@ test('an idle room keeps its seats, move clock and next round', async () => {
   expect(X).toBe(drawn.X)
   expect(toss!.picks).toEqual({})
   for (const p of [a, b, c]) {
-    const s = await p.state((s) => !!s.room.rounds[0]?.games[0]?.result, 40000)
-    expect(s.room.rounds[0]!.games[0]).toMatchObject({ result: 'O', reason: 'time' })
+    const s = await p.state((s) => !!s.room.rounds[0]?.games[0]?.series?.between, 40000)
+    expect(s.room.rounds[0]!.games[0]!.series?.between).toEqual({ result: 'O', reason: 'time' })
     expect(s.now).toBeGreaterThanOrEqual(deadline)
     expect(s.now - deadline).toBeLessThan(3000)
   }
+  const second = await a.state((s) => s.room.rounds[0]?.games[0]?.series?.game === 2, 20000)
+  expect(second.room.rounds[0]!.games[0]).toMatchObject({ X, series: { wins: { X: 0, O: 1 } } })
+  const end = await a.state((s) => !!s.room.rounds[0]?.games[0]?.result, 40000)
+  expect(end.room.rounds[0]!.games[0]).toMatchObject({
+    result: 'O',
+    reason: 'time',
+    series: { wins: { X: 0, O: 2 } },
+  })
   for (const p of [a, b, c]) {
     const s = await p.state((s) => s.room.rounds.length === 2, 16000)
     expect(s.online).toHaveLength(3)

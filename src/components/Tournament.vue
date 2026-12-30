@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { Trophy, Copy, ArrowLeft, Users, Radio, LogIn, Plus, Play, Bot } from '@lucide/vue'
+import {
+  Trophy,
+  Copy,
+  ArrowLeft,
+  Users,
+  Radio,
+  LogIn,
+  Plus,
+  Play,
+  Bot,
+  Eye,
+  RotateCcw,
+} from '@lucide/vue'
 import { useOnline, directMode, ticket } from '../stores/online'
-import { capacity, table, maxRounds, suggested, tossing, type Match } from '../game/swiss'
+import { capacity, standings, maxRounds, suggested, tossing, type Match } from '../game/swiss'
 import { headcount } from '../game/lobby'
 import { levels, type Rule } from '../game/engine'
 import RoomList from './RoomList.vue'
@@ -16,7 +28,7 @@ const name = ref(savedName()),
   seconds = ref(60),
   open = ref(true),
   limit = ref(1)
-const rows = computed(() => (net.room ? table(net.room) : []))
+const rows = computed(() => (net.room ? standings(net.room) : []))
 const n = computed(() => rows.value.length)
 const people = computed(() => rows.value.filter((r) => !r.bot).length)
 const nameInput = ref<HTMLInputElement>()
@@ -24,11 +36,24 @@ const hint = ref('')
 const viewed = ref(net.round)
 const page = computed(() => net.room?.rounds[viewed.value - 1])
 const invite = computed(() => location.origin + location.pathname + '#' + net.room?.code)
+const watchLink = computed(() => location.origin + location.pathname + '#watch/' + net.room?.code)
 const copied = ref('')
-watch(n, () => (limit.value = suggested(n.value)), { immediate: true })
+const manual = ref('')
+watch(
+  n,
+  () => {
+    const prior = net.room?.limit
+    limit.value = prior && prior <= maxRounds(n.value) ? prior : suggested(n.value)
+  },
+  { immediate: true },
+)
 watch(
   () => net.round,
-  (v) => (viewed.value = v),
+  (v) => {
+    viewed.value = v
+    copied.value = ''
+    manual.value = ''
+  },
 )
 function savedName() {
   try {
@@ -61,22 +86,31 @@ async function quick(room: string) {
   await nextTick()
   nameInput.value?.focus()
 }
-async function copy() {
+async function copy(watch = false) {
+  manual.value = ''
+  const link = watch ? watchLink.value : invite.value
   try {
-    await navigator.clipboard.writeText(invite.value)
-    copied.value = 'Đã chép liên kết'
+    await navigator.clipboard.writeText(link)
+    copied.value = watch ? 'Đã chép liên kết cho khán giả' : 'Đã chép liên kết mời'
   } catch {
     copied.value = 'Chọn và sao chép liên kết bên dưới'
+    manual.value = link
   }
 }
 function outcome(m: Match) {
   if (tossing(m)) return 'Đang oẳn tù tì'
+  if (m.series?.between)
+    return m.series.between.result === 'draw' ? 'Hòa · đổi bên' : 'Đang chọn lượt'
   if (!m.result) return (m.plies ?? m.moves.length) + ' nước'
   if (m.result === 'draw') return 'Hòa'
   return (
-    m.result +
+    net.player(m[m.result]) +
     ' thắng' +
-    (m.reason === 'time' ? ' · hết giờ' : m.reason === 'resign' ? ' · đầu hàng' : '')
+    (m.reason === 'time'
+      ? ' · đối thủ hết giờ'
+      : m.reason === 'resign'
+        ? ' · đối thủ đầu hàng'
+        : '')
   )
 }
 </script>
@@ -86,7 +120,10 @@ function outcome(m: Match) {
       <aside class="enter">
         <div class="eyebrow"><Trophy /> CARO 3D · ONLINE</div>
         <h1>Giải Thụy Sĩ</h1>
-        <p>Mời bạn bè hoặc thêm máy, tối đa 16 chỗ. Mọi người đều được đi tiếp sau mỗi vòng.</p>
+        <p>
+          Tối đa 16 người và máy. Đấu BO3 theo vòng Thụy Sĩ, hai người dẫn đầu vào chung kết BO5.
+          Phòng 2 người vào thẳng chung kết.
+        </p>
         <div class="row">
           <button :class="{ on: !joining }" @click="joining = false"><Plus />Tạo phòng</button>
           <button :class="{ on: joining }" @click="joining = true"><LogIn />Vào phòng</button>
@@ -134,29 +171,48 @@ function outcome(m: Match) {
           <button class="primary" :disabled="net.pending">
             {{ net.pending ? 'Đang kết nối…' : joining ? 'Tham gia' : 'Mở phòng' }}
           </button>
+          <button
+            v-if="joining"
+            type="button"
+            class="wide"
+            :disabled="net.pending"
+            @click="net.join('', code, true)"
+          >
+            <Eye />Xem với tư cách khán giả
+          </button>
         </form>
         <p v-if="hint && !net.message" role="status">{{ hint }}</p>
         <p role="alert" v-if="net.message">{{ net.message }}</p>
         <button class="wide" @click="net.leave"><ArrowLeft />Về menu</button>
       </aside>
-      <RoomList v-if="!directMode" :busy="net.pending" @join="quick" />
+      <RoomList
+        v-if="!directMode"
+        :busy="net.pending"
+        @join="quick"
+        @watch="net.join('', $event, true)"
+      />
     </div>
     <template v-else>
       <div class="league-head">
         <div>
-          <div class="eyebrow"><Radio /> THỤY SĨ · {{ net.room.code }}</div>
+          <div class="eyebrow">
+            <Radio /> {{ net.viewer ? 'KHÁN GIẢ' : 'THỤY SĨ' }} · {{ net.room.code }}
+          </div>
           <h1>
             {{
               net.room.finished
                 ? 'Kết quả chung cuộc'
-                : net.round
-                  ? 'Vòng ' + net.round + ' / ' + net.room.limit
-                  : 'Phòng chờ'
+                : net.final
+                  ? 'Chung kết · BO5'
+                  : net.round
+                    ? 'Vòng ' + net.round + ' / ' + net.room.limit
+                    : 'Phòng chờ'
             }}
           </h1>
           <p>
             {{ net.room.rule === 'five' ? 'Caro 5 quân' : 'Tự do' }} · {{ net.room.seconds }} giây
             mỗi nước · {{ headcount(people, n - people) }}
+            <span v-if="net.snap?.viewers"> · {{ net.snap.viewers }} khán giả</span>
           </p>
         </div>
         <button @click="net.leave">
@@ -171,12 +227,13 @@ function outcome(m: Match) {
         <aside v-if="!net.round">
           <div class="eyebrow">MÃ MỜI</div>
           <div class="invite">{{ net.room.code }}</div>
-          <button class="wide" @click="copy"><Copy />Sao chép liên kết</button>
+          <button v-if="!net.viewer" class="wide" @click="copy()"><Copy />Sao chép liên kết</button>
+          <button class="wide" @click="copy(true)"><Eye />Sao chép link xem</button>
           <p v-if="copied" role="status">{{ copied }}</p>
           <input
             aria-label="Liên kết mời"
             readonly
-            :value="invite"
+            :value="manual || (net.viewer ? watchLink : invite)"
             @focus="($event.target as HTMLInputElement).select()"
           />
           <p v-if="/^(127\.0\.0\.1|localhost)$/.test(localHost)">
@@ -184,14 +241,16 @@ function outcome(m: Match) {
             mạng của máy chủ.
           </p>
           <template v-if="net.host">
-            <label v-if="n >= 2"
-              >Số vòng<select v-model="limit">
+            <label v-if="n > 2"
+              >Số vòng Thụy Sĩ<select v-model="limit">
                 <option v-for="i in maxRounds(n)" :key="i" :value="i">{{ i }} vòng</option>
               </select></label
             >
+            <p v-if="n === 2" class="format"><Trophy />Vào thẳng chung kết BO5</p>
+            <p v-else-if="n > 2" class="format"><Trophy />{{ limit }} vòng BO3 · Chung kết BO5</p>
             <button
               class="primary"
-              :disabled="!net.connected || n < 2 || net.snap?.online.length !== n"
+              :disabled="!net.connected || net.pending || n < 2 || net.snap?.online.length !== n"
               @click="net.send({ type: 'start', limit })"
             >
               <Play />Bắt đầu giải
@@ -201,32 +260,83 @@ function outcome(m: Match) {
               Đợi người chơi kết nối lại hoặc loại khỏi phòng.
             </p>
           </template>
-          <p v-else>Chờ chủ phòng bắt đầu giải.</p>
+          <p v-else>{{ net.viewer ? 'Bạn là khán giả. ' : '' }}Chờ chủ phòng bắt đầu giải.</p>
         </aside>
         <aside v-else>
-          <div v-if="net.room.finished" class="champ">
-            <Trophy /> Vô địch <strong>{{ rows[0]?.name }}</strong>
-          </div>
-          <template v-else>
-            <p v-if="!net.game">Vòng này bạn nghỉ và được cộng 1 điểm.</p>
-            <p v-if="net.room.nextAt">Vòng tiếp theo sau {{ net.duration }} giây</p>
-            <p v-else-if="net.game?.result">Đang chờ các bàn khác kết thúc.</p>
+          <template v-if="net.room.finished">
+            <div class="champ">
+              <Trophy /> Vô địch <strong>{{ rows[0]?.name }}</strong>
+            </div>
+            <template v-if="net.host">
+              <button
+                class="primary"
+                :disabled="!net.connected || net.pending"
+                @click="net.restart"
+              >
+                <RotateCcw />Bắt đầu lại
+              </button>
+              <p>Trở về phòng chờ, giữ mã phòng, người chơi và máy. Điểm sẽ được đặt lại.</p>
+            </template>
+            <p v-else>Chủ phòng có thể mở lại giải với cùng người chơi.</p>
           </template>
-          <button v-if="net.game" class="primary" @click="net.show = true">
-            {{ net.game.result ? 'Xem lại bàn cờ' : 'Trở lại bàn · ' + net.duration + ' giây' }}
+          <template v-else>
+            <p v-if="net.viewer || (net.final && !net.mine)"><Eye /> Bạn đang theo dõi giải.</p>
+            <p v-else-if="!net.mine">Vòng này bạn nghỉ và được cộng 1 điểm.</p>
+            <p v-if="net.room.nextAt">
+              {{ net.nextFinal ? 'Chung kết BO5' : 'Vòng tiếp theo' }} sau {{ net.duration }} giây
+            </p>
+            <p v-else-if="net.mine?.result">Đang chờ các bàn khác kết thúc.</p>
+          </template>
+          <button
+            v-if="net.mine"
+            :class="net.room.finished ? 'wide' : 'primary'"
+            @click="net.showGame()"
+          >
+            {{
+              net.mine.result
+                ? 'Xem lại bàn cờ'
+                : (net.choosing === net.me ? 'Chọn lượt' : 'Trở lại bàn') +
+                  ' · ' +
+                  net.duration +
+                  ' giây'
+            }}
           </button>
+          <button v-if="!net.room.finished" class="wide" @click="copy(true)">
+            <Eye />Sao chép link xem
+          </button>
+          <p v-if="copied" role="status">{{ copied }}</p>
+          <input
+            v-if="manual"
+            aria-label="Liên kết xem"
+            readonly
+            :value="manual"
+            @focus="($event.target as HTMLInputElement).select()"
+          />
           <label
             >Lịch đấu<select v-model="viewed">
-              <option v-for="i in net.round" :key="i" :value="i">Vòng {{ i }}</option>
+              <option v-for="i in net.round" :key="i" :value="i">
+                {{
+                  net.room.rounds[i - 1]?.final
+                    ? 'Chung kết BO5'
+                    : 'Vòng ' + i + (net.room.edition ? ' · BO3' : '')
+                }}
+              </option>
             </select></label
           >
           <div class="pair" v-for="(m, i) in page?.games" :key="i">
-            <template v-if="tossing(m)">{{ net.player(m.X) }} – {{ net.player(m.O) }}</template>
-            <template v-else
-              ><b class="X">X</b> {{ net.player(m.X) }} · <b class="O">O</b>
-              {{ net.player(m.O) }}</template
+            <div class="pair-score">
+              <span>{{ net.player(m.X) }}</span>
+              <b>{{ m.series ? m.series.wins.X + ' – ' + m.series.wins.O : '·' }}</b>
+              <span>{{ net.player(m.O) }}</span>
+            </div>
+            <p>{{ m.series && !m.result ? 'Ván ' + m.series.game + ' · ' : '' }}{{ outcome(m) }}</p>
+            <button
+              class="watch"
+              v-if="net.canWatch && viewed === net.round && net.mine !== m"
+              @click="net.showGame(i)"
             >
-            <p>{{ outcome(m) }}</p>
+              <Eye />Xem bàn {{ i + 1 }}
+            </button>
           </div>
           <p v-if="page?.bye">{{ net.player(page.bye) }} nghỉ · +1 điểm</p>
         </aside>
@@ -262,6 +372,22 @@ function outcome(m: Match) {
               </div>
             </template>
           </div>
+          <table v-else-if="net.final && n === 2">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Chung kết</th>
+                <th>Ván thắng</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(r, i) in rows" :key="r.id" :class="{ mine: r.id === net.me }">
+                <td>{{ net.room.finished ? i + 1 : '–' }}</td>
+                <td>{{ r.name }}</td>
+                <td>{{ net.games[0]?.series?.wins[net.games[0].X === r.id ? 'X' : 'O'] }}</td>
+              </tr>
+            </tbody>
+          </table>
           <table v-else>
             <thead>
               <tr>
@@ -282,13 +408,16 @@ function outcome(m: Match) {
               </tr>
             </tbody>
           </table>
-          <p>
-            Oẳn tù tì trước mỗi ván, người thắng cầm X và đi trước. Thắng 1 điểm, hòa 0,5 điểm, bại
-            0 điểm. Lẻ người thì một người nghỉ và nhận 1 điểm. Hết giờ mỗi nước sẽ thua ván đó.
+          <p v-if="net.final && n > 2">
+            Điểm và BH chỉ tính các vòng Thụy Sĩ. Trận chung kết quyết định hạng nhất và nhì.
+          </p>
+          <p v-else-if="n !== 2">
+            Thắng trận BO3 hoặc nghỉ được 1 điểm. Khi bằng điểm, xét tổng điểm đối thủ (BH), số trận
+            thắng rồi thứ tự bốc thăm. Hai người đứng đầu đấu BO5.
           </p>
           <p>
-            Ưu tiên ghép người gần điểm, tránh gặp lại. Khi bằng điểm, xét tổng điểm đối thủ (BH),
-            số trận thắng rồi thứ tự bốc thăm.
+            BO3 thắng 2 ván, BO5 thắng 3 ván. Oẳn tù tì ở ván đầu. Sau đó bên thua chọn đi trước
+            hoặc sau. Hòa thì đổi bên và đánh lại.
           </p>
         </aside>
       </div>
@@ -422,6 +551,31 @@ td svg {
 }
 .pair p {
   margin: 4px 0;
+}
+.format,
+.pair-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.format {
+  color: #ffdc83;
+}
+.pair-score span {
+  min-width: 0;
+  flex: 1;
+}
+.pair-score span:last-child {
+  text-align: right;
+}
+.pair-score b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.watch {
+  width: 100%;
+  color: var(--accent);
+  margin-top: 8px;
 }
 table {
   width: 100%;

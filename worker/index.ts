@@ -1,5 +1,14 @@
 import { DurableObject } from 'cloudflare:workers'
-import { act, current, tick, view, type Action, type Entry, type Room } from '../src/game/swiss.ts'
+import {
+  act,
+  current,
+  tick,
+  view,
+  spectator,
+  type Action,
+  type Entry,
+  type Room,
+} from '../src/game/swiss.ts'
 import { advance, nextBot } from '../src/game/bots.ts'
 import {
   addBot,
@@ -7,8 +16,11 @@ import {
   checkName,
   dropPlayer,
   listing,
+  peopleOnly,
   present,
+  restartTournament,
   startTournament,
+  viewerError,
   type Listing,
 } from '../src/game/lobby.ts'
 import type { Packet, Reply } from '../src/network/protocol.ts'
@@ -79,7 +91,8 @@ export class CaroRoom extends DurableObject<Env> {
     } catch {
       return
     }
-    const seat = ws.deserializeAttachment() as Seat
+    const seat = ws.deserializeAttachment() as Seat | null
+    if (!seat) return
     if (msg?.type === 'enter' && !seat.id && msg.entry) this.enter(ws, seat, msg.entry)
     else if (msg?.type === 'action' && seat.id && msg.action) this.action(ws, seat.id, msg.action)
   }
@@ -105,7 +118,8 @@ export class CaroRoom extends DurableObject<Env> {
       ws.close(1001, 'silent')
       changed = true
     }
-    if (!this.live().size && now >= (s.emptySince ?? now) + this.grace) return this.wipe()
+    if (!peopleOnly(this.live().keys()).length && now >= (s.emptySince ?? now) + this.grace)
+      return this.wipe()
     // After a failed attempt the bots do without a search.
     if (advance(s.room, now, info?.isRetry ? 0 : undefined) || changed) this.commit()
     else this.save()
@@ -137,7 +151,11 @@ export class CaroRoom extends DurableObject<Env> {
     if (!s && !seat.create)
       return reject('Không tìm thấy phòng. Kiểm tra mã mời hoặc tạo phòng mới.')
     let id: string
-    if (e.token) {
+    if (e.watch === true) {
+      const error = viewerError(s?.room, this.live().keys())
+      if (!s || error) return reject(error || 'Không tìm thấy phòng.')
+      id = 'watch:' + crypto.randomUUID()
+    } else if (e.token) {
       if (!s || typeof e.token !== 'string') return reject('Phiên không hợp lệ.')
       const { keys } = s
       id = Object.keys(keys).find((k) => keys[k] === e.token) ?? ''
@@ -172,7 +190,7 @@ export class CaroRoom extends DurableObject<Env> {
     }
     const at = Date.now()
     ws.serializeAttachment({ code: s.room.code, create: false, id, at } satisfies Seat)
-    post(ws, { type: 'ticket', code: s.room.code, token: s.keys[id]! })
+    if (!spectator(id)) post(ws, { type: 'ticket', code: s.room.code, token: s.keys[id]! })
     tick(s.room, at)
     this.commit()
   }
@@ -183,8 +201,18 @@ export class CaroRoom extends DurableObject<Env> {
     const { room } = s
     const now = Date.now()
     const reject = (message: string) => post(ws, { type: 'notice', message })
+    if (spectator(id)) {
+      if (a.type !== 'leave') return reject('Khán giả chỉ được xem.')
+      this.dismiss(ws)
+      return this.commit()
+    }
     if (tick(room, now)) this.commit()
     if (a.type === 'leave') return this.remove(id)
+    if (
+      a.type === 'restart' &&
+      restartTournament(room, id, peopleOnly(this.live().keys()), a.edition)
+    )
+      return this.commit()
     if (room.players[0]?.id === id && !room.rounds.length) {
       if (a.type === 'remove' && a.id !== id && room.players.some((p) => p.id === a.id))
         return this.remove(a.id)
@@ -230,16 +258,17 @@ export class CaroRoom extends DurableObject<Env> {
     this.save(except)
     const live = this.live(except)
     const online = present(s.room, live.keys())
+    const viewers = live.size - peopleOnly(live.keys()).length
     const now = Date.now()
     for (const [me, ws] of live)
-      post(ws, { type: 'state', snapshot: { room: view(s.room, me), online, me, now } })
+      post(ws, { type: 'state', snapshot: { room: view(s.room, me), online, me, now, viewers } })
   }
 
   private save(except?: WebSocket) {
     const s = this.state!
     const { room } = s
     const now = Date.now()
-    const live = this.live(except)
+    const live = new Set(peopleOnly(this.live(except).keys()))
     const times = [nextBot(room)]
     if (live.size) {
       delete s.emptySince
@@ -289,6 +318,7 @@ export class CaroRoom extends DurableObject<Env> {
   }
 
   private async wipe() {
+    for (const ws of this.live().values()) this.dismiss(ws)
     this.announce()
     this.state = undefined
     this.alarmAt = undefined

@@ -118,29 +118,32 @@ test('a field of bots plays on by itself, and the clock still counts for a perso
   let calls = 0
   while (!room.finished) {
     const round = room.rounds.at(-1)!
-    const mine = round.games.find((m) => seat(m, 'Minh'))!
+    const mine = round.games.find((m) => seat(m, 'Minh'))
     // A round waits for Minh, who never answers: the toss and the game are lost on time.
     const at = Math.min(
       room.nextAt ?? Infinity,
       nextBot(room),
-      mine.result ? Infinity : mine.deadline,
+      ...round.games.map((m) => (m.result ? Infinity : m.deadline)),
     )
     expect(at).toBeGreaterThanOrEqual(now)
-    if (nextBot(room) === at) expect(at % (mine.result ? 200 : 500)).toBe(0)
+    expect(Number.isFinite(at)).toBe(true)
+    if (nextBot(room) === at) expect(at % (!mine || mine.result ? 200 : 500)).toBe(0)
     now = at
     expect(advance(room, now)).toBe(true)
     calls++
   }
   const games = room.rounds.flatMap((r) => r.games)
-  expect(games).toHaveLength(8)
+  expect(games).toHaveLength(9)
+  expect(room.rounds.at(-1)).toMatchObject({ final: true })
   for (const m of games) {
     const human = seat(m, 'Minh')
     if (human) expect(m).toMatchObject({ reason: 'time', result: human === 'X' ? 'O' : 'X' })
     else expect(m.reason).not.toBe('time')
   }
-  // Tables move together: far fewer wake-ups than moves.
-  const moves = games.reduce((n, m) => n + m.moves.length, 0)
-  expect(calls).toBeLessThan(moves * 0.8)
+  // Multi-game series keep only the last board. Include the final and all intermissions.
+  expect(calls).toBeLessThan(5000)
+  for (const m of games)
+    expect(Math.max(m.series!.wins.X, m.series!.wins.O)).toBe(m.series!.bestOf === 5 ? 3 : 2)
 })
 test('a player receives the moves of the own table only', () => {
   const room = lobby('A', 'B', 'C', 'D')

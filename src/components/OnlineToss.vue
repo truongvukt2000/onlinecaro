@@ -7,7 +7,7 @@ import { useOnline } from '../stores/online'
 import TossTable from './TossTable.vue'
 const net = useOnline()
 const toss = computed(() => net.toss!)
-const me = computed(() => net.side!)
+const me = computed(() => net.side ?? 'X')
 const foe = computed(() => net.label(other(me.value)))
 const mine = computed(() => toss.value.picks[me.value])
 const theirs = computed(() => toss.value.picks[other(me.value)])
@@ -16,7 +16,11 @@ const players = computed<InstanceType<typeof TossTable>['$props']['players']>(()
   // After a draw both hands stay up until either player chooses again.
   const tied = mine.value || toss.value.ready ? undefined : toss.value.tied
   return [
-    { name: 'Bạn', hand: mine.value ?? tied, won: decided.value && me.value === 'X' },
+    {
+      name: net.watching ? net.label('X') : 'Bạn',
+      hand: mine.value ?? tied,
+      won: decided.value && me.value === 'X',
+    },
     {
       name: foe.value,
       hand: theirs.value ?? (toss.value.ready ? 'hidden' : tied),
@@ -26,6 +30,8 @@ const players = computed<InstanceType<typeof TossTable>['$props']['players']>(()
 })
 const text = computed(() => {
   if (!net.connected) return 'Đang kết nối lại…'
+  if (net.watching)
+    return decided.value ? net.label('X') + ' cầm X, đi trước.' : 'Đang chờ hai người ra tay…'
   const { picks, tied } = toss.value
   if (decided.value) {
     const { X, O } = picks
@@ -44,7 +50,7 @@ const text = computed(() => {
   <TossTable
     :players="players"
     :text="text"
-    :choosing="net.connected && !net.pending && !decided && !mine"
+    :choosing="!net.watching && net.connected && !net.pending && !decided && !mine"
     @pick="net.hand"
   />
 </template>

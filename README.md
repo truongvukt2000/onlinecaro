@@ -8,11 +8,20 @@ Bàn 15 × 15, giao diện tiếng Việt. Chơi giải Thụy Sĩ online, đấ
 
 1. Chọn **Giải Thụy Sĩ online → Tạo phòng**. Nhập tên hiển thị, chọn luật và thời gian mỗi nước (30, 60 hoặc 90 giây).
 2. Bấm **Mở phòng**, sao chép liên kết và gửi cho bạn bè. Khách mở liên kết, nhập tên và chọn **Tham gia**, hoặc dùng **Vào phòng** với mã 6 ký tự. Mỗi người dùng một trình duyệt hoặc hồ sơ riêng. Muốn vào nhanh, chọn **Vào** ở mục **Phòng đang mở**. Ai cũng thấy tên chủ phòng trong danh sách này. Bỏ chọn **Hiện phòng trong danh sách** khi tạo nếu chỉ muốn mời bằng liên kết.
-3. Chủ phòng có thể **Thêm máy** Dễ, Vừa hoặc Khó, kể cả khi chơi một mình. Khi có đủ 2–16 người và máy, và mọi người đều đã kết nối, chủ phòng chọn số vòng và bấm **Bắt đầu giải**. Hai người chơi một ván. Giải 16 người mặc định 5 vòng.
-4. Trước mỗi ván, hai người oẳn tù tì trong 15 giây. Ai thắng cầm X và đi trước. Hòa thì ra lại, ai chưa kịp chọn thì đối thủ đi trước. Đồng hồ tính lại sau từng nước. Hết giờ hoặc đầu hàng thì thua ván đó. Không hoàn tác trong giải. Có thể xem xếp hạng khi đang chơi, đồng hồ vẫn chạy.
-5. Khi tất cả bàn đã xong, vòng kế tiếp tự bắt đầu sau 12 giây. Xem **Kết quả giải** để biết người vô địch, điểm và lịch ghép cặp từng vòng.
+3. Chủ phòng có thể **Thêm máy** Dễ, Vừa hoặc Khó. Khi có 2–16 người và máy, tất cả đã kết nối, bấm **Bắt đầu giải**. Phòng có 2 đấu thủ vào thẳng chung kết BO5. Từ 3 đấu thủ trở lên, chọn số vòng Thụy Sĩ trước khi bắt đầu. Giải 16 đấu thủ mặc định 5 vòng.
+4. Mỗi cặp đấu một trận **BO3** (ai thắng 2 ván trước sẽ thắng trận). Khi tất cả các bàn xong, vòng kế tiếp bắt đầu sau 12 giây. Hai người đứng đầu sau các vòng Thụy Sĩ đấu thêm **chung kết BO5** (thắng 3 ván trước). Người thắng chung kết vô địch, người thua xếp nhì. Điểm và hệ số Thụy Sĩ giữ nguyên.
+5. Ván đầu mỗi trận có 15 giây để oẳn tù tì. Ai thắng cầm X và đi trước. Hòa thì ra lại, ai chưa kịp chọn thì đối thủ đi trước. Từ ván tiếp theo **người vừa thua** có 15 giây để chọn **Đi trước** (X) hoặc **Đi sau** (O). Nếu hết giờ chọn, người đó đi trước. Máy cũng chọn đi trước. Ván đầy bàn mà hòa thì giữ tỉ số, đổi bên sau 3 giây và đấu tiếp đến khi đủ số ván thắng.
+6. Hết giờ đi quân hoặc đầu hàng chỉ thua ván đang chơi. Không hoàn tác trong giải. **Xếp hạng** mở bảng điểm, đồng hồ vẫn chạy. Sau chung kết, mở **Kết quả giải** để xem nhà vô địch và tỉ số từng trận. Chủ phòng bấm **Bắt đầu lại** để về phòng chờ với cùng mã mời, người chơi, máy và luật. Có thể loại người đã rời, đổi số vòng rồi bấm **Bắt đầu giải**. Nếu chủ phòng đã mất kết nối khi giải kết thúc, một người chơi đang kết nối sẽ có quyền mở lại.
 
-Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng số lượt X/O. Nếu oẳn tù tì hòa 5 lần hoặc không ai ra tay, ván giữ quân X/O theo lượt ghép này. Nếu lẻ người, ưu tiên người chưa nghỉ, ở nhóm cuối bảng. Thắng hoặc nghỉ được 1 điểm, hòa 0,5, thua 0. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm. Đây là quy ước của game.
+Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng X/O khi ghép. Nếu oẳn tù tì hòa 5 lần hoặc không ai ra tay thì giữ quân X/O theo lượt ghép. Nếu lẻ người, ưu tiên cho người chưa nghỉ ở nhóm cuối bảng nghỉ. Thắng **một trận** hoặc nghỉ được 1 điểm, thua 0 điểm. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm.
+
+## Xem trực tiếp
+
+- Bấm **Xem** ở danh sách phòng, hoặc chọn **Vào phòng**, nhập mã và chọn **Xem với tư cách khán giả**. Không cần nhập tên. Trong phòng chờ hoặc ở bảng xếp hạng, chọn **Sao chép link xem** để mời khán giả bằng đường dẫn kết thúc bằng `#watch/MÃ_PHÒNG`.
+- Mỗi phòng nhận tối đa 16 khán giả ngoài 16 ghế thi đấu. Khán giả xem trực tiếp bàn 2D hoặc 3D, chuyển bàn, xem tỉ số và xếp hạng. Máy chủ giữ kín lựa chọn oẳn tù tì cho đến khi công bố, chặn mọi lệnh thi đấu và quản lý phòng từ khán giả.
+- Người được nghỉ hoặc đã đấu xong có thể bấm **Xem bàn** trong bảng xếp hạng. Những người không vào chung kết tự chuyển sang xem trận BO5. Khán giả không giữ phòng mở khi mọi người chơi đã rời.
+
+![Khán giả xem trực tiếp](docs/screenshots/online-spectator.png)
 
 **Trên GitHub Pages**, phòng chạy trên Cloudflare nên người chơi có thể ở các mạng khác nhau. Máy chủ giữ trạng thái, đồng hồ và kiểm tra từng nước đi. Nếu mất kết nối, game tự vào lại, hoặc mở lại đúng link bằng trình duyệt cũ. Vé vào lại nằm trong localStorage, xóa dữ liệu trang có thể làm mất ghế. Phòng rời danh sách ngay khi không còn ai kết nối và bị xóa sau 2 phút, kể cả khi còn máy hoặc giải chưa xong. Khoảng chờ này để tải lại trang không mất phòng. Mất mạng hoặc khóa điện thoại mà không báo thì được tính là đã rời sau khoảng 3 phút.
 
@@ -52,7 +61,7 @@ Playwright tự phục vụ `dist/` trên 127.0.0.1 cổng 4183. Cần để tr�
 - Xanh ngọc là X, đỏ san hô là O. Khung đậm đánh dấu nước gần nhất, vàng là chuỗi thắng. Âm thanh tổng hợp có thể tắt bằng nút loa. Hoạt ảnh tôn trọng tùy chọn giảm chuyển động của hệ thống.
 - **Caro 5 quân** cần đúng 5 quân liên tiếp ngang, dọc hoặc chéo, hai đầu không đồng thời bị đối phương chặn. Mép bàn không tính là chặn. Chuỗi dài hơn vẫn hợp lệ nhưng không thắng ở hướng đó. **Tự do** chấp nhận mọi chuỗi từ 5 trở lên. Chỉ cần thắng một hướng. Đầy bàn mà chưa ai thắng thì hòa.
 - **Hoàn tác** lùi một nước khi chơi hai người. Đấu máy lùi về trước lượt người gần nhất, kể cả khi máy đang tính hoặc ván đã kết thúc. Nước khai cuộc của máy được giữ.
-- **Về menu** tạm dừng ván. **Tiếp tục ván** dùng cấu hình đã lưu. Để đổi luật, bên hoặc độ khó, chọn lại tại menu và bắt đầu ván mới. Ứng dụng hỏi trước khi bỏ ván dở có nước đi.
+- Bấm logo **Caro 3D** để về trang chủ. Với ván trên máy, **Tiếp tục ván** dùng cấu hình đã lưu. Với giải online đang diễn ra, ứng dụng hỏi trước khi rời, đồng hồ vẫn chạy và có thể chọn **Vào lại phòng** khi phòng còn tồn tại. Để đổi luật, bên hoặc độ khó, chọn lại tại menu và bắt đầu ván mới.
 - Một ván được tự lưu tại khóa `caro3d` trong localStorage của từng origin. Trạng thái âm thanh dùng `caroSound`. Bản lưu lỗi sẽ có cảnh báo. Khi trình duyệt chặn ghi, chỉ nên dựa vào phiên đang mở. Nếu WebGL 2 không dùng được, trò chơi tự chuyển sang 2D.
 
 ## Mã nguồn
@@ -68,7 +77,7 @@ Playwright tự phục vụ `dist/` trên 127.0.0.1 cổng 4183. Cần để tr�
 
 Máy xét thắng ngay và chặn nguy cơ tức thời theo luật hiện tại trước khi giới hạn ứng viên gần quân. Dễ chọn có trọng số trong nhóm tốt, Vừa tìm nông, Khó dùng negamax với alpha–beta và tăng dần độ sâu. Ngân sách lần lượt là 200, 600 và 1.500 ms. Nếu worker lỗi hoặc chờ khoảng 2 giây, ứng dụng dùng ô giữa nếu trống hoặc ô trống đầu tiên. Đây là dự phòng hợp lệ, có thể bỏ sót chiến thuật. Máy không bảo đảm thắng và có thể không chặn hết nhiều đe dọa độc lập.
 
-Trong phòng online, máy chủ tính nước cho máy (`src/ai/quick.ts`, `src/game/bots.ts`) và chỉ có vài mili giây, nên giới hạn bằng số bước thay cho thời gian. Dễ giống khi chơi đơn, Vừa luôn chọn ô điểm cao nhất, Khó tìm thêm chuỗi bốn liên tiếp dẫn tới thắng cho mình và cho đối thủ. Khó online yếu hơn Khó khi chơi đơn.
+Trong phòng online, máy chủ tính nước cho máy (`src/ai/quick.ts`, `src/game/bots.ts`) và chỉ có vài mili giây, nên giới hạn bằng số bước thay cho thời gian. Dễ giống khi chơi đơn, Vừa chọn ô có điểm cao, Khó tìm thêm chuỗi bốn liên tiếp dẫn tới thắng cho mình và cho đối thủ. Khó online yếu hơn Khó khi chơi đơn. Nếu mọi bàn đang chơi chỉ còn máy, máy chủ có thể gộp vài nước vào một lần cập nhật sau 8 nước mở màn.
 
 ## Vận hành máy chủ riêng
 

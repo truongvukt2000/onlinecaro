@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { DoorOpen, RefreshCw } from '@lucide/vue'
+import { DoorOpen, Eye, RefreshCw } from '@lucide/vue'
 import { openRooms, ticket } from '../stores/online'
 import { headcount, type Listing } from '../game/lobby'
 import { capacity } from '../game/swiss'
 defineProps<{ busy: boolean }>()
-defineEmits<{ join: [code: string] }>()
+defineEmits<{ join: [code: string]; watch: [code: string] }>()
 const rooms = ref<Listing[]>()
 const failed = ref(false)
 const loading = ref(false)
@@ -53,15 +53,25 @@ onBeforeUnmount(() => {
         <div>
           <strong>{{ r.host ? 'Phòng của ' + r.host : 'Phòng ' + r.code }}</strong>
           <span
-            >{{ r.host ? r.code + ' · ' : 'Vòng ' + r.round + '/' + r.limit + ' · '
+            >{{
+              r.host
+                ? r.code + ' · '
+                : r.final
+                  ? 'Chung kết BO5 · '
+                  : 'Vòng ' + r.round + '/' + r.limit + ' · '
             }}{{ headcount(r.people, r.bots) }} ·
             {{ r.rule === 'five' ? 'Caro 5 quân' : 'Tự do' }} · {{ r.seconds }} giây</span
           >
         </div>
-        <button v-if="rank(r) < 2" class="on" :disabled="busy" @click="$emit('join', r.code)">
-          {{ rank(r) ? 'Vào' : 'Vào lại' }}
-        </button>
-        <em v-else>{{ r.round ? 'Đang chơi' : 'Đủ chỗ' }}</em>
+        <div class="room-actions">
+          <button v-if="rank(r) < 2" class="on" :disabled="busy" @click="$emit('join', r.code)">
+            {{ rank(r) ? 'Vào' : 'Vào lại' }}
+          </button>
+          <em v-else>{{ r.round ? 'Đang chơi' : 'Đủ chỗ' }}</em>
+          <button v-if="rank(r) !== 0" :disabled="busy" @click="$emit('watch', r.code)">
+            <Eye />Xem
+          </button>
+        </div>
       </li>
     </ul>
   </aside>
@@ -98,6 +108,16 @@ li div {
   flex: 1;
   min-width: 0;
 }
+li .room-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+li .room-actions button {
+  padding: 0 10px;
+  gap: 5px;
+}
 li strong {
   display: block;
   font-size: 15px;
@@ -115,6 +135,13 @@ li em {
   flex-shrink: 0;
 }
 @media (max-width: 740px) {
+  li .room-actions {
+    flex-direction: column;
+  }
+  li .room-actions button {
+    width: 100%;
+    min-height: 38px;
+  }
   ul {
     max-height: 36svh;
   }

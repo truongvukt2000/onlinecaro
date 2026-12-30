@@ -1,9 +1,19 @@
 import { computed, ref, shallowRef, onScopeDispose } from 'vue'
 import { defineStore } from 'pinia'
 import { io } from 'socket.io-client'
-import { current, seat, type Action, type Entry, type Snapshot } from '../game/swiss'
+import {
+  beforeFinal,
+  chooser,
+  current,
+  seat,
+  spectator,
+  turnKey,
+  type Action,
+  type Entry,
+  type Snapshot,
+} from '../game/swiss'
 import type { Hand } from '../game/toss'
-import type { Listing } from '../game/lobby'
+import { hostId, type Listing } from '../game/lobby'
 import { replay, type Side } from '../game/engine'
 import { cloud } from '../network/cloud'
 import type { Link, Sink } from '../network/protocol'
@@ -32,7 +42,9 @@ export const useOnline = defineStore('online', () => {
   let peer: Link | undefined
   let attempt = 0
   const owner = ref(false)
-  const code = ref(location.hash.slice(1).toUpperCase())
+  const watchInvite = location.hash.startsWith('#watch/')
+  const code = ref(location.hash.slice(watchInvite ? 7 : 1).toUpperCase())
+  const returnCode = ref('')
   const open = ref(!!code.value),
     snap = shallowRef<Snapshot>(),
     message = ref(''),
@@ -46,10 +58,27 @@ export const useOnline = defineStore('online', () => {
   const room = computed(() => snap.value?.room)
   const me = computed(() => snap.value?.me || '')
   const round = computed(() => room.value?.rounds.length || 0)
-  const game = computed(
-    () => room.value && current(room.value)?.games.find((m) => seat(m, me.value)),
+  const last = computed(() => room.value && current(room.value))
+  const games = computed(() => last.value?.games ?? [])
+  const final = computed(() => !!last.value?.final)
+  const nextFinal = computed(() => !!room.value && beforeFinal(room.value))
+  const viewer = computed(() => spectator(me.value))
+  const mine = computed(() => games.value.find((m) => seat(m, me.value)))
+  const watchIndex = ref<number>()
+  const game = computed(() =>
+    watchIndex.value === undefined ? mine.value : games.value[watchIndex.value],
   )
   const side = computed(() => game.value && seat(game.value, me.value))
+  const watching = computed(() => !!game.value && !side.value)
+  const between = computed(() => game.value?.series?.between)
+  const choosing = computed(() => game.value && chooser(game.value))
+  const key = computed(() => turnKey(room.value!, game.value!))
+  const canWatch = computed(() => !mine.value || !!mine.value.result)
+  function showGame(index?: number) {
+    if (index !== undefined && (!canWatch.value || !games.value[index])) return
+    watchIndex.value = index
+    show.value = true
+  }
   const active = computed(() => !!game.value && show.value)
   const history = computed(() => game.value?.moves ?? [])
   const position = computed(() => replay(history.value, room.value?.rule ?? 'five'))
@@ -60,13 +89,17 @@ export const useOnline = defineStore('online', () => {
     return !m.toss.until || now.value < m.toss.until ? m.toss : undefined
   })
   const phase = computed(() =>
-    game.value?.result
+    game.value?.result || between.value
       ? 'ended'
-      : toss.value || !connected.value || pending.value || side.value !== position.value.turn
+      : watching.value ||
+          toss.value ||
+          !connected.value ||
+          pending.value ||
+          side.value !== position.value.turn
         ? 'waiting'
         : 'playing',
   )
-  const host = computed(() => room.value?.players[0]?.id === me.value && !round.value)
+  const host = computed(() => !!room.value && hostId(room.value, snap.value!.online) === me.value)
   const duration = computed(() =>
     Math.max(0, Math.ceil(((room.value?.nextAt ?? game.value?.deadline ?? 0) - now.value) / 1000)),
   )
@@ -76,12 +109,12 @@ export const useOnline = defineStore('online', () => {
   function label(s: Side) {
     return game.value ? player(game.value[s]) : ''
   }
-  function setCode(value: string) {
+  function setCode(value: string, watch = false) {
     code.value = value
     window.history.replaceState(
       null,
       '',
-      location.pathname + location.search + (value ? '#' + value : ''),
+      location.pathname + location.search + (value ? (watch ? '#watch/' : '#') + value : ''),
     )
   }
   function close() {
@@ -93,6 +126,7 @@ export const useOnline = defineStore('online', () => {
     window.clearInterval(interval)
     interval = undefined
     snap.value = undefined
+    watchIndex.value = undefined
     connected.value = false
     pending.value = false
     entry = undefined
@@ -138,29 +172,40 @@ export const useOnline = defineStore('online', () => {
     else socket.connect()
   }
   function send(a: Action) {
-    if (!connected.value || pending.value) return
+    if (!connected.value || (pending.value && a.type !== 'leave') || viewer.value) return
     message.value = ''
-    if (a.type === 'move' || a.type === 'hand') pending.value = true
+    if (['move', 'hand', 'choose', 'resign', 'restart', 'start'].includes(a.type))
+      pending.value = true
     if (roomsUrl || directMode) peer?.send(a)
     else socket.emit('action', a)
   }
   function put(i: number) {
     if (phase.value === 'playing')
-      send({ type: 'move', round: round.value, ply: history.value.length, i })
+      send({ type: 'move', ...key.value, ply: history.value.length, i })
   }
   function hand(hand: Hand) {
-    if (toss.value) send({ type: 'hand', round: round.value, n: toss.value.n, hand })
+    if (toss.value && side.value) send({ type: 'hand', ...key.value, n: toss.value.n, hand })
+  }
+  function choose(side: Side) {
+    if (choosing.value === me.value) send({ type: 'choose', ...key.value, side })
+  }
+  function restart() {
+    if (host.value && room.value?.finished)
+      send({ type: 'restart', edition: room.value.edition ?? 0 })
   }
   function resign() {
-    if (confirm('Nhận thua ván này? Bạn vẫn tham gia các vòng sau.'))
-      send({ type: 'resign', round: round.value })
+    if (!side.value || between.value || game.value?.result) return
+    const at = key.value
+    if (confirm('Bạn muốn đầu hàng ván này? Đối thủ sẽ được tính một ván thắng.'))
+      send({ type: 'resign', ...at })
   }
   function leave() {
-    if (!room.value) {
+    if (!room.value || viewer.value) {
       close()
       return
     }
     if (!connected.value) {
+      returnCode.value = code.value
       close()
       return
     }
@@ -168,8 +213,10 @@ export const useOnline = defineStore('online', () => {
       if (
         room.value.finished ||
         confirm('Đóng phòng sẽ ngắt kết nối của mọi người. Bạn có muốn rời phòng?')
-      )
+      ) {
+        if (!room.value.finished) returnCode.value = code.value
         close()
+      }
       return
     }
     if (round.value && !room.value.finished) {
@@ -177,8 +224,10 @@ export const useOnline = defineStore('online', () => {
         confirm(
           'Đồng hồ vẫn chạy khi rời giải. Bạn có thể vào lại từ trình duyệt này, miễn là phòng còn người. Phòng trống sẽ bị xóa sau 2 phút.',
         )
-      )
+      ) {
+        returnCode.value = code.value
         close()
+      }
     } else if (round.value) close()
     else send({ type: 'leave' })
   }
@@ -205,11 +254,31 @@ export const useOnline = defineStore('online', () => {
     }
   }
   function stateReceived(state: Snapshot) {
-    const changed = round.value !== state.room.rounds.length
-    if (changed || !snap.value) show.value = !state.room.finished
+    const changed =
+      round.value !== state.room.rounds.length || room.value?.edition !== state.room.edition
     const prior = game.value
-    const next = current(state.room)?.games.find((m) => seat(m, state.me))
-    if (!changed && prior && next && prior.moves.length === next.moves.length)
+    const latest = current(state.room)
+    const own = latest?.games.find((m) => seat(m, state.me))
+    if (changed || !snap.value) {
+      show.value = !state.room.finished
+      watchIndex.value =
+        !own && latest && (spectator(state.me) || latest.final)
+          ? Math.max(
+              0,
+              latest.games.findIndex((g) => !g.result),
+            )
+          : undefined
+    }
+    if (spectator(state.me) && !snap.value) setCode(state.room.code, true)
+    if (state.room.code === returnCode.value && !spectator(state.me)) returnCode.value = ''
+    const next = watchIndex.value === undefined ? own : latest?.games[watchIndex.value]
+    if (
+      !changed &&
+      prior &&
+      next &&
+      prior.series?.game === next.series?.game &&
+      prior.moves.length === next.moves.length
+    )
       next.moves = prior.moves
     offset = state.now - Date.now()
     now.value = state.now
@@ -222,7 +291,7 @@ export const useOnline = defineStore('online', () => {
   }
   function left() {
     try {
-      localStorage.removeItem('caro-room-' + code.value)
+      if (!entry?.watch) localStorage.removeItem('caro-room-' + code.value)
     } catch {
       /* session only */
     }
@@ -232,6 +301,7 @@ export const useOnline = defineStore('online', () => {
     message.value = text
     pending.value = false
     if (!snap.value) {
+      if (entry?.code === returnCode.value) returnCode.value = ''
       if (entry?.token)
         try {
           localStorage.removeItem('caro-room-' + entry.code)
@@ -247,24 +317,37 @@ export const useOnline = defineStore('online', () => {
   socket.on('state', stateReceived)
   socket.on('left', left)
   socket.on('notice', notice)
-  function join(name: string, value: string) {
+  function join(name: string, value: string, watch = false) {
     const code = value.trim().toUpperCase()
     if (!/^[A-Z2-9]{6}$/.test(code)) {
       message.value = 'Mã phòng không hợp lệ.'
       return
     }
-    enter({ name, code, token: ticket(code), rule: 'five', seconds: 60 })
+    open.value = true
+    enter({ name, code, watch, token: watch ? undefined : ticket(code), rule: 'five', seconds: 60 })
   }
-  if (ticket(code.value)) join('', code.value)
+  if (watchInvite || ticket(code.value)) join('', code.value, watchInvite)
   onScopeDispose(close)
   return {
     owner,
+    returnCode,
     open,
     code,
     snap,
     room,
     me,
     round,
+    final,
+    nextFinal,
+    games,
+    mine,
+    watchIndex,
+    watching,
+    viewer,
+    canWatch,
+    showGame,
+    between,
+    choosing,
     host,
     game,
     side,
@@ -286,6 +369,8 @@ export const useOnline = defineStore('online', () => {
     leave,
     put,
     hand,
+    choose,
+    restart,
     resign,
     send,
   }

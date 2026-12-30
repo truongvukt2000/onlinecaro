@@ -1,6 +1,15 @@
 import { Peer, type DataConnection } from 'peerjs'
-import { act, tick, view, type Room, type Action, type Entry } from '../game/swiss'
-import { addBot, alphabet, checkName, dropPlayer, present, startTournament } from '../game/lobby'
+import { act, tick, view, spectator, type Room, type Action, type Entry } from '../game/swiss'
+import {
+  addBot,
+  alphabet,
+  checkName,
+  dropPlayer,
+  present,
+  startTournament,
+  viewerError,
+  restartTournament,
+} from '../game/lobby'
 import { advance } from '../game/bots'
 import type { Link, Packet, Reply, Sink } from './protocol'
 
@@ -16,6 +25,7 @@ function hostGame(data: Saved, local: Sink) {
   const channels = new Map<string, DataConnection>()
   function broadcast() {
     const online = present(room, [owner, ...channels.keys()])
+    const viewers = [...channels.keys()].filter(spectator).length
     try {
       localStorage.setItem(key(room.code), JSON.stringify(data))
     } catch {
@@ -23,9 +33,10 @@ function hostGame(data: Saved, local: Sink) {
     }
     const now = Date.now()
     for (const [me, c] of channels)
-      if (c.open) c.send({ type: 'state', snapshot: { room: view(room, me), online, me, now } })
+      if (c.open)
+        c.send({ type: 'state', snapshot: { room: view(room, me), online, me, now, viewers } })
     const mine = structuredClone(view(room, owner))
-    local({ type: 'state', snapshot: { room: mine, online, me: owner, now } })
+    local({ type: 'state', snapshot: { room: mine, online, me: owner, now, viewers } })
   }
   function update() {
     if (advance(room, Date.now())) broadcast()
@@ -34,14 +45,20 @@ function hostGame(data: Saved, local: Sink) {
     const channel = channels.get(id)
     channel?.send({ type: 'left' })
     channels.delete(id)
-    if (!room.rounds.length) {
+    if (!room.rounds.length && !spectator(id)) {
       dropPlayer(room, id)
       delete keys[id]
     }
     broadcast()
   }
   function action(id: string, a: Action, reply: Sink) {
+    if (spectator(id)) {
+      if (a.type === 'leave') return remove(id)
+      return reply({ type: 'notice', message: 'Khán giả chỉ được xem.' })
+    }
     update()
+    if (a.type === 'restart' && restartTournament(room, id, [owner, ...channels.keys()], a.edition))
+      return broadcast()
     if (id === owner && !room.rounds.length) {
       if (a.type === 'start') {
         const online = present(room, [owner, ...channels.keys()]).length
@@ -86,7 +103,11 @@ function hostGame(data: Saved, local: Sink) {
       }
       if (msg.type !== 'enter' || msg.entry?.code !== room.code) return
       const e = msg.entry
-      if (e.token) {
+      if (e.watch === true) {
+        const message = viewerError(room, [owner, ...channels.keys()])
+        if (message) return reply({ type: 'notice', message })
+        id = 'watch:' + crypto.randomUUID()
+      } else if (e.token) {
         id = Object.keys(keys).find((k) => k !== owner && keys[k] === e.token) || ''
         if (!id) return reply({ type: 'notice', message: 'Phiên đã hết hạn. Hãy vào lại phòng.' })
         channels.get(id)?.send({ type: 'left' })
@@ -102,7 +123,7 @@ function hostGame(data: Saved, local: Sink) {
         room.players.push({ id, name })
       }
       channels.set(id, c)
-      reply({ type: 'ticket', code: room.code, token: keys[id] })
+      if (!spectator(id)) reply({ type: 'ticket', code: room.code, token: keys[id] })
       broadcast()
     })
     const drop = () => {
@@ -174,7 +195,8 @@ export function direct(entry: Entry, reply: Sink, interrupted: (s: string) => vo
     if (stopped || retrying || data) return
     retrying = true
     window.clearTimeout(deadline)
-    if (!entry.token) return fail('Không tìm thấy chủ phòng. Kiểm tra mã mời và mạng.')
+    if (!entry.token && !entry.watch)
+      return fail('Không tìm thấy chủ phòng. Kiểm tra mã mời và mạng.')
     interrupted('Đang kết nối lại với chủ phòng…')
     retry = window.setTimeout(connect, 2200)
   }

@@ -15,6 +15,7 @@ import {
   act,
   tick,
   view,
+  spectator,
   type Action,
   type Room,
   type Entry,
@@ -27,8 +28,11 @@ import {
   checkName,
   dropPlayer,
   listing,
+  peopleOnly,
   present,
+  restartTournament,
   startTournament,
+  viewerError,
 } from '../src/game/lobby.ts'
 
 type State = { room: Room; keys: Record<string, string> }
@@ -82,15 +86,22 @@ export function attach(
       }
     }
     const online = present(room, connections.keys())
+    const viewers = connections.size - peopleOnly(connections.keys()).length
     for (const [me, sid] of connections)
       io.to(sid).emit('state', {
         room: view(room, me),
         online,
+        viewers,
         me,
         now: Date.now(),
       } satisfies Snapshot)
   }
   function erase(code: string) {
+    const s = rooms.get(code)
+    if (s) {
+      for (const sid of s.connections.values()) io.to(sid).emit('left')
+      s.connections.clear()
+    }
     rooms.delete(code)
     if (folder)
       try {
@@ -112,7 +123,7 @@ export function attach(
   const timer = setInterval(() => {
     const now = Date.now()
     for (const [code, s] of rooms) {
-      if (s.connections.size) s.emptySince = undefined
+      if (peopleOnly(s.connections.keys()).length) s.emptySince = undefined
       else if (now >= (s.emptySince ??= now) + grace) {
         erase(code)
         continue
@@ -143,7 +154,11 @@ export function attach(
         s = rooms.get(e.code)
         if (!s) return reject('Không tìm thấy phòng. Kiểm tra mã mời hoặc tạo phòng mới.')
       }
-      if (e.token) {
+      if (e.watch === true) {
+        const error = viewerError(s?.room, s?.connections.keys() ?? [])
+        if (!s || error) return reject(error || 'Không tìm thấy phòng.')
+        id = 'watch:' + randomUUID()
+      } else if (e.token) {
         if (!s || typeof e.token !== 'string') return reject('Phiên không hợp lệ.')
         id = Object.keys(s.keys).find((k) => s!.keys[k] === e.token) || ''
         if (!id) return reject('Phiên đã hết hạn. Hãy vào lại bằng mã phòng.')
@@ -186,7 +201,7 @@ export function attach(
       }
       session = s
       s.connections.set(id, socket.id)
-      socket.emit('ticket', { code: s.room.code, token: s.keys[id] })
+      if (!spectator(id)) socket.emit('ticket', { code: s.room.code, token: s.keys[id] })
       tick(s.room, Date.now())
       broadcast(s)
     })
@@ -195,6 +210,13 @@ export function attach(
       if (!s || s.connections.get(id) !== socket.id || !a || limited()) return
       const { room, connections } = s
       const now = Date.now()
+      if (spectator(id)) {
+        if (a.type !== 'leave') return reject('Khán giả chỉ được xem.')
+        connections.delete(id)
+        session = undefined
+        socket.emit('left')
+        return broadcast(s, false)
+      }
       if (tick(room, now)) broadcast(s)
       const host = room.players[0]?.id === id
       if (a.type === 'leave') {
@@ -202,6 +224,11 @@ export function attach(
         session = undefined
         return
       }
+      if (
+        a.type === 'restart' &&
+        restartTournament(room, id, peopleOnly(connections.keys()), a.edition)
+      )
+        return broadcast(s)
       if (host && !room.rounds.length) {
         if (a.type === 'remove' && a.id !== id && room.players.some((p) => p.id === a.id)) {
           remove(s, a.id)
@@ -247,7 +274,9 @@ export function attach(
     })
   })
   return (_: IncomingMessage, res: ServerResponse) => {
-    const list = [...rooms.values()].flatMap((s) => listing(s.room, s.connections.size) ?? [])
+    const list = [...rooms.values()].flatMap(
+      (s) => listing(s.room, peopleOnly(s.connections.keys()).length) ?? [],
+    )
     res.setHeader('content-type', 'application/json')
     res.setHeader('cache-control', 'no-store')
     res.end(JSON.stringify(list))

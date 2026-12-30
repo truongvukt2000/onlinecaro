@@ -29,6 +29,7 @@ import Board3D from './components/Board3D.vue'
 import HandSign from './components/HandSign.vue'
 import SoloToss from './components/SoloToss.vue'
 import OnlineToss from './components/OnlineToss.vue'
+import SeriesScore from './components/SeriesScore.vue'
 import { hands } from './game/toss'
 import { empty, levels, valid, type Side } from './game/engine'
 import './style.css'
@@ -74,7 +75,11 @@ const p = computed(() => (match.active ? match.position : sample))
 const locked = computed(() => match.phase !== 'playing')
 const last = computed(() => match.history.at(-1))
 const winner = computed(() =>
-  net.active ? net.game?.result : p.value.lines.length ? last.value?.side : undefined,
+  net.active
+    ? (net.game?.result ?? net.between?.result)
+    : p.value.lines.length
+      ? last.value?.side
+      : undefined,
 )
 
 function playerStatus(side: Side) {
@@ -86,14 +91,19 @@ function playerStatus(side: Side) {
 function clearSelection() {
   selected.value = undefined
 }
-watch([() => net.active, () => net.round], () => {
-  zoom.value = false
-})
+watch(
+  [() => net.active, () => net.round, () => net.watchIndex, () => net.game?.series?.game],
+  () => {
+    zoom.value = false
+  },
+)
 watch(
   [
     () => g.revision,
     () => match.active,
     () => net.round,
+    () => net.watchIndex,
+    () => net.game?.series?.game,
     () => net.history.length,
     () => net.connected,
     locked,
@@ -115,14 +125,29 @@ function result() {
 const onlineStatus = computed(() => {
   const m = net.game
   if (!m) return ''
-  if (m.result)
-    return m.result === 'draw'
+  const end = net.between ?? m
+  if (end.result)
+    return end.result === 'draw'
       ? 'Hòa'
-      : (net.side === m.result ? 'Bạn thắng' : 'Bạn thua') +
-          (m.reason === 'time' ? ' · hết giờ' : m.reason === 'resign' ? ' · đầu hàng' : '')
+      : (net.watching
+          ? net.label(end.result) + ' thắng'
+          : net.side === end.result
+            ? 'Bạn thắng'
+            : 'Bạn thua') +
+          (m.series ? (m.result ? ' trận' : ' ván ' + m.series.game) : '') +
+          (end.reason === 'time' ? ' · hết giờ' : end.reason === 'resign' ? ' · đầu hàng' : '')
   if (!net.connected) return 'Đang kết nối lại…'
   if (net.toss) return 'Oẳn tù tì' + (net.toss.until ? '' : ' · ' + net.duration + 's')
-  return (p.value.turn === net.side ? 'Lượt bạn' : 'Lượt đối thủ') + ' · ' + net.duration + 's'
+  return (
+    (net.watching
+      ? 'Lượt ' + net.label(p.value.turn)
+      : p.value.turn === net.side
+        ? 'Lượt bạn'
+        : 'Lượt đối thủ') +
+    ' · ' +
+    net.duration +
+    's'
+  )
 })
 const deciding = computed(() => net.active && !!net.toss && !net.toss.until)
 const status = computed(() =>
@@ -179,18 +204,28 @@ function resume() {
   g.resume()
 }
 function menu() {
+  solo.value = false
   g.menu()
   zoom.value = false
   dialog.value?.close()
+}
+function goHome() {
+  if (net.open) net.leave()
+  else menu()
 }
 </script>
 <template>
   <div @keydown.esc="clearSelection" @pointerdown.capture="unlock" @keydown.capture="unlock">
     <header>
-      <div class="brand">
+      <button
+        class="brand"
+        aria-label="Caro 3D · Về trang chủ"
+        title="Về trang chủ"
+        @click="goHome"
+      >
         <span class="logo"><b>×</b><i></i><i></i><b>×</b></span
         >Caro <em>3D</em>
-      </div>
+      </button>
       <nav>
         <button :aria-label="enabled ? 'Tắt âm thanh' : 'Bật âm thanh'" @click="toggle">
           <Volume2 v-if="enabled" /><VolumeX v-else /></button
@@ -268,6 +303,9 @@ function menu() {
         <template v-else-if="!match.active">
           <div class="eyebrow"><span></span> BÀN CỜ 15 × 15</div>
           <h1>Thiết lập ván</h1>
+          <button v-if="net.returnCode" class="wide on" @click="net.join('', net.returnCode)">
+            Vào lại phòng {{ net.returnCode }}<ArrowRight />
+          </button>
           <button class="wide tournament" @click="net.open = true">
             <Trophy />Giải Thụy Sĩ online<ArrowRight />
           </button>
@@ -346,12 +384,19 @@ function menu() {
           </div>
           <h1 aria-live="polite">{{ status }}</h1>
           <p v-if="net.active" class="identity">
-            {{ net.owner ? 'Chủ phòng · ' : ''
-            }}{{ deciding ? '' : 'Bạn cầm ' + net.side + ' · ' }}Phòng {{ net.room?.code }} · Vòng
-            {{ net.round }}/{{ net.room?.limit }}
+            {{ net.watching ? 'Khán giả · ' : net.host ? 'Chủ phòng · ' : ''
+            }}{{ deciding || net.watching ? '' : 'Bạn cầm ' + net.side + ' · ' }}Phòng
+            {{ net.room?.code }}
+            <span v-if="net.snap?.viewers"> · {{ net.snap.viewers }} đang xem</span>
+            <span v-if="!net.game?.series"> · Vòng {{ net.round }}/{{ net.room?.limit }}</span>
           </p>
+          <SeriesScore v-if="net.active && net.game?.series" />
           <p v-if="deciding">
-            Kéo thắng Bao, Bao thắng Búa, Búa thắng Kéo. Hết giờ mà chưa chọn thì đối thủ đi trước.
+            {{
+              net.watching
+                ? 'Lựa chọn chỉ hiện khi hai người đã ra tay hoặc hết giờ.'
+                : 'Kéo thắng Bao, Bao thắng Búa, Búa thắng Kéo. Hết giờ mà chưa chọn thì đối thủ đi trước.'
+            }}
           </p>
           <div v-else class="row players">
             <div
@@ -390,14 +435,21 @@ function menu() {
             Đặt quân {{ p.turn }}
           </button>
           <template v-if="net.active">
-            <p v-if="net.room?.nextAt" class="prompt">Vòng tiếp theo sau {{ net.duration }} giây</p>
+            <p v-if="net.room?.nextAt" class="prompt">
+              {{ net.nextFinal ? 'Chung kết BO5' : 'Vòng tiếp theo' }} sau {{ net.duration }} giây
+            </p>
             <p v-else-if="net.game?.result && !net.room?.finished" class="prompt">
               Đang chờ các bàn khác…
             </p>
             <div class="row actions">
-              <button v-if="!net.game?.result" :disabled="!net.connected" @click="net.resign">
+              <button
+                v-if="!net.watching && !net.game?.result && !net.between"
+                :disabled="!net.connected || net.pending"
+                @click="net.resign"
+              >
                 Đầu hàng
               </button>
+              <button v-if="net.viewer" @click="net.leave"><House />Rời phòng</button>
               <button class="tournament" @click="net.show = false">
                 <Trophy />{{ net.room?.finished ? 'Kết quả giải' : 'Xếp hạng' }}
               </button>
@@ -425,6 +477,11 @@ function menu() {
           cầm X và đi trước.
         </p>
         <p>Đặt quân vào ô trống để nối hàng ngang, dọc hoặc chéo.</p>
+        <p>
+          Giải online đấu BO3 ở vòng Thụy Sĩ. Hai người đứng đầu đấu chung kết BO5. Chỉ oẳn tù tì ở
+          ván đầu mỗi trận, các ván sau bên thua chọn đi trước hoặc đi sau. Bấm Xem để theo dõi trực
+          tiếp.
+        </p>
         <p>
           Caro 5 quân cần đúng 5 quân, không bị đối thủ chặn cả hai đầu. Mép bàn không tính là chặn.
           Luật Tự do cho phép từ 5 quân, kể cả bị chặn hai đầu.
