@@ -1,5 +1,14 @@
 # Kiểm chứng Caro 3D V1
 
+## Phòng online trên Cloudflare · 30/12/2026
+
+Bản Pages [0e5f1ad](https://github.com/truongvukt2000/onlinecaro/commit/0e5f1ad) dùng Worker `caro-3d-rooms`, thay cho WebRTC. Hai máy chủ TURN mặc định của PeerJS không còn bản ghi DNS, nên WebRTC không có đường trung chuyển khi hai mạng không nối thẳng được.
+
+- Typecheck, lint, build và 40/40 Vitest đạt. Playwright đạt 16/16 trên Node và 20/20 trên Pages với Worker thật.
+- Đã thử chặn trang lạ, mã phòng sai, vé giả, hết giờ khi không có tin nhắn nào, tự chuyển vòng, đổi chủ phòng sau 15 giây, rớt kết nối giữa ván và khởi động lại Worker cục bộ giữa ván.
+- Trên link thật, giải 16 người 3 vòng và giải 3 người có lượt nghỉ đều kết thúc đúng, mọi người nhận cùng một bảng xếp hạng. Nước đi tới màn hình đối thủ sau khoảng 0,13 giây.
+- Các phiên tự động chạy từ cùng một máy và một mạng. Chủ dự án đã thử tay giữa hai mạng khác nhau và kết nối được.
+
 ## Đặt quân trực tiếp · 30/12/2026
 
 [Bản phát hành 35cf5c7](https://github.com/truongvukt2000/onlinecaro/actions/runs/52670673892) dùng mã nguồn [b295572](https://github.com/truongvukt2000/onlinecaro/commit/b295572). Đã kiểm tra HTTP 200 và tệp `index-SYIbEnIv.js` trên Pages.

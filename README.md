@@ -14,7 +14,7 @@ Bàn 15 × 15, giao diện tiếng Việt. Chơi giải Thụy Sĩ online, đấ
 
 Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng số lượt X/O. Nếu lẻ người, ưu tiên người chưa nghỉ, ở nhóm cuối bảng. Thắng hoặc nghỉ được 1 điểm, hòa 0,5, thua 0. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm. Đây là quy ước của game.
 
-**Trên GitHub Pages**, trình duyệt chủ phòng điều phối ván qua WebRTC. Giữ tab chủ phòng mở và tránh để thiết bị ngủ. [PeerJS](https://peerjs.com/docs/) hỗ trợ thiết lập kết nối. Hãy chơi với người quen, các bên có thể thấy địa chỉ IP của nhau và chủ phòng kiểm soát trạng thái. Một số mạng chặn WebRTC. Nếu mất kết nối, mở lại đúng link bằng trình duyệt cũ. Vé vào lại và dữ liệu phòng của chủ được lưu trong localStorage nếu trình duyệt cho phép. Xóa dữ liệu trang có thể làm mất ghế hoặc phòng.
+**Trên GitHub Pages**, phòng chạy trên Cloudflare nên người chơi có thể ở các mạng khác nhau. Máy chủ giữ trạng thái, đồng hồ và kiểm tra từng nước đi. Nếu mất kết nối, game tự vào lại, hoặc mở lại đúng link bằng trình duyệt cũ. Vé vào lại nằm trong localStorage, xóa dữ liệu trang có thể làm mất ghế. Phòng tự xóa sau 24 giờ không hoạt động.
 
 ![Kết quả giải bốn người](docs/screenshots/online-results.png)
 
@@ -71,8 +71,23 @@ Máy xét thắng ngay và chặn nguy cơ tức thời theo luật hiện tại
 
 `npm run build` tạo `dist/` và `dist-server/main.mjs`. Máy chủ cần cả hai, Node và các gói production từ `npm ci --omit=dev`. Chạy `npm start` từ gốc dự án. Cấu hình `HOST`, `PORT`, `CARO_DATA` theo môi trường. Để thử LAN, đặt `$env:HOST='0.0.0.0'` trong PowerShell rồi chạy `npm start` và truy cập qua IP LAN. Khi đưa lên Internet cần HTTPS, proxy WebSocket cùng origin, giữ nguyên Host và chuyển tiếp /socket.io/. Dùng một tiến trình với ổ đĩa riêng. Máy chủ tự xác thực lượt và tính kết quả bằng engine dùng chung. Bản ghi phòng chứa vé bí mật, mặc định ở `~/.caro-3d/rooms`, ngoài thư mục web. Phòng không còn ai kết nối được dọn sau 24 giờ không cập nhật. Dev và preview mặc định lưu trong RAM.
 
-Các phòng Node.js dùng Socket.IO, độc lập với phòng WebRTC trên Pages. Các file liên quan gồm `src/game/swiss.ts`, `src/game/lobby.ts`, `src/stores/online.ts`, `src/network/direct.ts`, `server/rooms.ts` và `src/components/Tournament.vue`.
+Các phòng Node.js dùng Socket.IO, độc lập với phòng Cloudflare trên Pages. Các file liên quan gồm `src/game/swiss.ts`, `src/game/lobby.ts`, `src/stores/online.ts`, `server/rooms.ts` và `src/components/Tournament.vue`.
+
+## Phòng online trên Cloudflare
+
+`worker/` là một Cloudflare Worker, mỗi mã phòng là một Durable Object. Phòng được lưu trong bộ nhớ SQLite của Durable Object, báo thức của nó xử lý hết giờ và chuyển vòng, nên phòng có thể tạm nghỉ mà không mất kết nối. `src/network/cloud.ts` là phía trình duyệt.
+
+```sh
+npx wrangler login --scopes account:read user:read workers:write workers_scripts:write
+npm run worker:deploy
+```
+
+- `worker/wrangler.jsonc`: `ORIGINS` là danh sách trang được phép mở phòng, cách nhau bằng dấu phẩy.
+- `.env.pages`: `VITE_ROOMS_URL` là địa chỉ Worker mà bản Pages kết nối tới.
+- Kiểm thử với Worker chạy trên máy: đặt `$env:TEST_CLOUD='1'` rồi chạy `npx playwright test online cloud`. Cần để trống cổng 8787 và 4184.
+- Kiểm thử trên link thật: đặt thêm `$env:TEST_PAGES='1'`, `$env:ROOMS_URL='wss://caro-3d-rooms.caro-3d.workers.dev'` và `$env:ROOMS_ORIGIN='https://truongvukt2000.github.io'`.
+- Gói miễn phí có [giới hạn mỗi ngày](https://developers.cloudflare.com/durable-objects/platform/pricing/). Khi vượt mức, phòng online báo lỗi đến 7 giờ sáng hôm sau (giờ Việt Nam).
 
 ## Đưa lên host tĩnh
 
-Chạy `npm run build`, đưa toàn bộ **nội dung** `dist/` lên cùng một thư mục web, giữ nguyên cây `assets/`. Cấu hình trang mặc định `index.html`, phục vụ JavaScript và phông chữ đúng MIME qua HTTP(S), cho phép worker cùng origin. Đường dẫn tài nguyên tương đối hỗ trợ thư mục con. Mở bằng HTTP(S) để worker tải được. `vite preview` chỉ dùng kiểm tra cục bộ. GitHub Pages dùng thư mục gốc của nhánh `gh-pages` có `.nojekyll`. Khi phát hành lại, cập nhật nhánh này bằng nội dung `dist/` sau khi build, độc lập với nhánh mã nguồn `main`. Game tự dùng WebRTC trên `*.github.io`. Nếu dùng tên miền tĩnh khác, đặt `VITE_DIRECT=1` khi build. Giải với đối thủ AI và giải offline dành cho V2.
+Chạy `npm run build:pages`, đưa toàn bộ **nội dung** `dist-pages/` lên cùng một thư mục web, giữ nguyên cây `assets/`. Cấu hình trang mặc định `index.html`, phục vụ JavaScript và phông chữ đúng MIME qua HTTP(S), cho phép worker cùng origin. Đường dẫn tài nguyên tương đối hỗ trợ thư mục con. Mở bằng HTTP(S) để worker tải được. `vite preview` chỉ dùng kiểm tra cục bộ. GitHub Pages dùng thư mục gốc của nhánh `gh-pages` có `.nojekyll`. Khi phát hành lại, cập nhật nhánh này bằng nội dung `dist-pages/` sau khi build, độc lập với nhánh mã nguồn `main`. Nếu dùng tên miền khác, thêm tên miền đó vào `ORIGINS` rồi deploy lại Worker. Khi build không có `VITE_ROOMS_URL`, game dùng WebRTC trên `*.github.io` hoặc khi đặt `VITE_DIRECT=1`. Cách này cần chủ phòng giữ tab mở và thường không nối được giữa hai mạng khác nhau. Giải với đối thủ AI và giải offline dành cho V2.

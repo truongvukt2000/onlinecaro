@@ -1,6 +1,9 @@
 node_modules/
 dist/
 dist-server/
+dist-pages/
+dist-cloud/
+.wrangler/
 tests/.rooms/
 test-results/
 playwright-report/

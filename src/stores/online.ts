@@ -3,12 +3,17 @@ import { defineStore } from 'pinia'
 import { io } from 'socket.io-client'
 import { current, seat, type Action, type Entry, type Snapshot } from '../game/swiss'
 import { replay, type Side } from '../game/engine'
+import { cloud } from '../network/cloud'
+import type { Link, Sink } from '../network/protocol'
 
+// A static host has no server of its own: use the Cloudflare rooms when the build
+// names them, otherwise let the host's browser run the room over WebRTC.
+const roomsUrl: string = import.meta.env.VITE_ROOMS_URL || ''
 export const directMode =
-  location.hostname.endsWith('.github.io') || import.meta.env.VITE_DIRECT === '1'
+  !roomsUrl && (location.hostname.endsWith('.github.io') || import.meta.env.VITE_DIRECT === '1')
 export const useOnline = defineStore('online', () => {
   const socket = io({ autoConnect: false, transports: ['websocket'], timeout: 5000 })
-  let peer: ReturnType<typeof import('../network/direct').direct> | undefined
+  let peer: Link | undefined
   let attempt = 0
   const owner = ref(false)
   const code = ref(location.hash.slice(1).toUpperCase())
@@ -77,28 +82,29 @@ export const useOnline = defineStore('online', () => {
     entry = data
     pending.value = true
     message.value = ''
-    if (directMode) {
+    if (roomsUrl || directMode) {
       const seq = ++attempt
       peer?.stop()
       try {
-        const { direct } = await import('../network/direct')
-        if (seq !== attempt) return
-        peer = direct(
-          data,
-          (r) => {
-            if (seq !== attempt) return
-            if (r.type === 'state') stateReceived(r.snapshot)
-            else if (r.type === 'ticket') ticketReceived(r)
-            else if (r.type === 'notice') notice(r.message)
-            else if (r.type === 'left') left()
-          },
-          (text) => {
-            if (seq !== attempt) return
-            message.value = text
-            pending.value = false
-            connected.value = false
-          },
-        )
+        const receive: Sink = (r) => {
+          if (seq !== attempt) return
+          if (r.type === 'state') stateReceived(r.snapshot)
+          else if (r.type === 'ticket') ticketReceived(r)
+          else if (r.type === 'notice') notice(r.message)
+          else if (r.type === 'left') left()
+        }
+        const interrupted = (text: string) => {
+          if (seq !== attempt) return
+          message.value = text
+          pending.value = false
+          connected.value = false
+        }
+        if (roomsUrl) peer = cloud(roomsUrl, data, receive, interrupted)
+        else {
+          const { direct } = await import('../network/direct')
+          if (seq !== attempt) return
+          peer = direct(data, receive, interrupted)
+        }
         owner.value = peer.owner
       } catch (err) {
         pending.value = false
@@ -113,7 +119,7 @@ export const useOnline = defineStore('online', () => {
     if (!connected.value || pending.value) return
     message.value = ''
     if (a.type === 'move') pending.value = true
-    if (directMode) peer?.send(a)
+    if (roomsUrl || directMode) peer?.send(a)
     else socket.emit('action', a)
   }
   function put(i: number) {
