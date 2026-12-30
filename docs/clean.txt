@@ -1,0 +1,99 @@
+
+added 191 packages in 26s
+
+46 packages are looking for funding
+  run `npm fund` for details
+npm notice run typecheck
+npm notice run vue-tsc --noEmit
+npm notice run lint
+npm notice run eslint src tests
+npm notice run test:unit
+npm notice run vitest run tests/unit
+
+ RUN  v5.1.2 C:/henryltr/myself/project/caro-3d
+
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)
+   Start at  15:02:38
+   Duration  692ms (import 59%, transform 30%, tests 8%, worker 3%)
+
+npm notice run build
+npm notice run vite build
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2231 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                    0.56 kB │ gzip:  0.32 kB
+dist/assets/bot.worker-DKMDFQlw.js                                 2.06 kB
+dist/assets/be-vietnam-pro-vietnamese-400-normal-BuGn0gnm.woff     6.56 kB
+dist/assets/be-vietnam-pro-vietnamese-600-normal-DkpCIyan.woff     6.88 kB
+dist/assets/be-vietnam-pro-vietnamese-700-normal-By_5yT39.woff     6.89 kB
+dist/assets/be-vietnam-pro-latin-ext-400-normal-DYBYyMQr.woff      8.90 kB
+dist/assets/be-vietnam-pro-latin-ext-700-normal-4Hjo2OtD.woff      9.18 kB
+dist/assets/be-vietnam-pro-latin-ext-600-normal-BeUwKxhG.woff      9.22 kB
+dist/assets/be-vietnam-pro-vietnamese-400-normal-CRcqvyg1.woff2   11.53 kB
+dist/assets/be-vietnam-pro-vietnamese-600-normal-nyU-ZL2p.woff2   12.17 kB
+dist/assets/be-vietnam-pro-vietnamese-700-normal-Csr0PCuG.woff2   12.46 kB
+dist/assets/be-vietnam-pro-latin-ext-400-normal-CiZNW1ec.woff2    13.05 kB
+dist/assets/be-vietnam-pro-latin-ext-600-normal-BNd8euf0.woff2    13.60 kB
+dist/assets/be-vietnam-pro-latin-ext-700-normal-C8_gqRu2.woff2    13.85 kB
+dist/assets/be-vietnam-pro-latin-400-normal-bXgqVju9.woff         16.43 kB
+dist/assets/be-vietnam-pro-latin-700-normal-C2EtzaOi.woff         16.90 kB
+dist/assets/be-vietnam-pro-latin-600-normal-5IO4e7bK.woff         17.01 kB
+dist/assets/be-vietnam-pro-latin-400-normal-PpnXBOrz.woff2        21.16 kB
+dist/assets/be-vietnam-pro-latin-600-normal-BZDkUTrt.woff2        22.03 kB
+dist/assets/be-vietnam-pro-latin-700-normal-DlW1Zbsh.woff2        22.15 kB
+dist/assets/index-BjOwrCPU.css                                     9.11 kB │ gzip:  2.74 kB
+dist/assets/index-Omm_3ILf.js                                    122.49 kB │ gzip: 44.54 kB
+dist/assets/geometry-BBsqsoGF.js                                 194.12 kB │ gzip: 51.57 kB
+dist/assets/webgl-DqN2TNev.js                                    352.36 kB │ gzip: 84.21 kB
+
+✓ built in 4.74s
+[PLUGIN_TIMINGS] JavaScript callbacks ran for 4.6s of the 4.7s build (97%).
+
+  total  %build  calls   avg   max  callback
+   4.5s     95%      1  4.5s  4.5s  plugin vite:worker-import-meta-url · transform
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+
+npm notice run test:e2e
+npm notice run playwright test
+[WebServer] npm notice run preview
+[WebServer] npm notice run vite preview --host 127.0.0.1 --port 4183 --strictPort
+[WebServer] (node:1500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 11 tests using 1 worker
+
+(node:34216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\board.spec.ts:6:3 › WebGL top (2.0s)
+  ok  2 tests\e2e\board.spec.ts:6:3 › WebGL angle (1.7s)
+  ok  3 tests\e2e\board.spec.ts:51:1 › touch (1.8s)
+  ok  4 tests\e2e\flat.spec.ts:2:1 › PvP keyboard (808ms)
+160.0.8195.19 1440 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3546.199999999255,
+  frames: 93,
+  fps: 26.22525520275775,
+  canvas: [ 668, 668 ]
+}
+  ok  5 tests\e2e\motion.spec.ts:8:3 › camera 1440 (4.8s)
+160.0.8195.19 390 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3501.699999999255,
+  frames: 76,
+  fps: 21.703743895826648,
+  canvas: [ 390, 390 ]
+}
+  ok  6 tests\e2e\motion.spec.ts:8:3 › camera 390 (4.8s)
+  ok  7 tests\e2e\play.spec.ts:6:1 › start, audio, help, camera fallback and storage (1.7s)
+  ok  8 tests\e2e\play.spec.ts:37:1 › complete bot game and continue after terminal (1.8s)
+O opening, easy, medium, hard ms [ 40.5, 12.199999999254942, 38, 1514.5 ]
+  ok  9 tests\e2e\play.spec.ts:70:1 › O opening and worker latency, cancel and restore (6.0s)
+  ok 10 tests\e2e\recovery.spec.ts:3:1 › context loss during bot turn keeps the request (2.5s)
+  ok 11 tests\e2e\recovery.spec.ts:23:1 › full 3D local match and replay (2.8s)
+
+  11 passed (34.4s)

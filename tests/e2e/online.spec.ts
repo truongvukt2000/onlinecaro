@@ -1,0 +1,85 @@
+import {test,expect,type Page,type Browser} from '@playwright/test'
+const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
+const shot=(p:Page,name:string)=>p.screenshot({path:'docs/screenshots/online-'+name+'.png',fullPage:true})
+async function create(browser:Browser,n:number){
+ const pages:Page[]=[]
+ const errors:string[]=[]
+ let link=''
+ for(const name of ['Minh','Linh','Tuấn','An'].slice(0,n)){
+ const p=await browser.newPage({viewport:pages.length===1?{width:390,height:844}:{width:1440,height:900}})
+ p.on('pageerror',e=>errors.push(e.message))
+ pages.push(p)
+ await p.goto(link||'/')
+ if(!link){
+ await button(p,'2D').click()
+ await button(p,'Giải Thụy Sĩ online').click()
+ }
+ await p.getByLabel('Tên của bạn').fill(name)
+ await button(p,link?'Tham gia':'Mở phòng').click()
+ await expect(p.getByRole('heading',{name:'Phòng chờ'})).toBeVisible()
+ link=await p.getByLabel('Liên kết mời').inputValue()
+ expect(link).toMatch(/#[A-Z2-9]{6}$/)
+ }
+ const host=pages[0]!
+ await expect(host.locator('.person')).toHaveCount(n)
+ if(n===4)await shot(host,'lobby')
+ for(const p of pages.slice(1))await expect(button(p,'Bắt đầu giải')).toHaveCount(0)
+ await button(host,'Bắt đầu giải').click()
+ for(const p of pages)await expect(p.locator('.identity')).toContainText('Vòng 1/')
+ return {pages,errors}
+}
+test('online duel, reload and win',async({browser})=>{
+ const {pages,errors}=await create(browser,2)
+ const [a,b]=pages
+ const [x,o]=(await a.locator('.identity').innerText()).includes('cầm X')?[a,b]:[b,a]
+ await expect(button(o,'Bốc quân X')).toBeDisabled()
+ await button(x,'Bốc quân X').click()
+ if(await x.locator('canvas').count())await x.locator('canvas').click()
+ else await x.locator('.flat button').nth(112).click()
+ if(await x.getByText('Đặt quân X').count())await x.getByText('Đặt quân X').click()
+ await expect(button(o,'Bốc quân O')).toBeEnabled()
+ await o.reload()
+ await expect(button(o,'Bốc quân O')).toBeEnabled()
+ for(const p of pages){
+ await button(p,'2D').click()
+ await expect(p.locator('.flat button').nth(112)).toHaveText('X')
+ await expect(button(p,'Hoàn tác')).toHaveCount(0)
+ }
+ for(const [j,i] of [0,113,1,114,2,115,3,116].entries()){
+ const p=j%2?x:o,side=j%2?'X':'O'
+ await button(p,'Bốc quân '+side).click()
+ await p.locator('.flat button').nth(i).click()
+ if(await p.getByText('Đặt quân '+side).count())await p.getByText('Đặt quân '+side).click()
+ }
+ await expect(button(x,'Kết quả giải')).toBeVisible()
+ await expect(button(o,'Kết quả giải')).toBeVisible()
+ await expect(x.locator('.flat .win')).toHaveCount(5)
+ for(const p of pages)await p.close()
+ expect(errors).toEqual([])
+})
+test('four simultaneous sessions, two Swiss rounds',async({browser})=>{
+ const {pages,errors}=await create(browser,4)
+ await shot(pages[1],'mobile')
+ await shot(pages[2],'match')
+ for(let i=1;i<=2;i++){
+ for(const p of pages){
+ await expect(p.locator('.identity')).toContainText('Vòng '+i+'/2',{timeout:18000})
+ if((await p.locator('.identity').innerText()).includes('cầm O')){
+ p.once('dialog',d=>d.accept())
+ await button(p,'Đầu hàng').click()
+ }
+ }
+ if(i===1){
+ await button(pages[0],'Xếp hạng').click()
+ await expect(pages[0].locator('tbody tr')).toHaveCount(4)
+ }
+ }
+ for(const p of pages){
+ await button(p,'Kết quả giải').click()
+ await expect(p.locator('.champ')).toContainText('Vô địch')
+ await expect(p.locator('tbody tr').first().locator('td').last()).toHaveText('2')
+ }
+ await shot(pages[0],'results')
+ for(const p of pages)await p.close()
+ expect(errors).toEqual([])
+})

@@ -1,0 +1,29 @@
+npm notice run test:e2e
+npm notice run playwright test motion
+[WebServer] npm notice run preview
+[WebServer] npm notice run vite preview --host 127.0.0.1 --port 4183 --strictPort
+[WebServer] (node:22956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:14576) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+158.0.4370.61 1440 {
+  device: 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  ms: 3512.199999999255,
+  frames: 211,
+  fps: 60.07630544958851,
+  canvas: [ 668, 668 ]
+}
+  ok 1 tests\e2e\motion.spec.ts:8:3 › camera 1440 (5.2s)
+158.0.4370.61 390 {
+  device: 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  ms: 3502.2000000029802,
+  frames: 209,
+  fps: 59.676774598772816,
+  canvas: [ 390, 390 ]
+}
+  ok 2 tests\e2e\motion.spec.ts:8:3 › camera 390 (4.5s)
+
+  2 passed (13.3s)

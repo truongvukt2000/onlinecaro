@@ -1,0 +1,40 @@
+npm notice run test:e2e
+npm notice run playwright test
+[WebServer] npm notice run preview
+[WebServer] npm notice run vite preview --host 127.0.0.1 --port 4183 --strictPort --bypass-lock
+[WebServer] (node:23500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+(node:14740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\board.spec.ts:6:3 › WebGL top (2.7s)
+  ok  2 tests\e2e\board.spec.ts:6:3 › WebGL angle (2.2s)
+  ok  3 tests\e2e\board.spec.ts:52:1 › touch (2.0s)
+  ok  4 tests\e2e\flat.spec.ts:2:1 › PvP keyboard (1.1s)
+  ok  5 tests\e2e\mascots.spec.ts:2:1 › pick, return, deliver and undo during flight (1.0s)
+160.0.8195.19 1440 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3528.400000002235,
+  frames: 85,
+  fps: 24.090239201889286,
+  canvas: [ 668, 668 ]
+}
+  ok  6 tests\e2e\motion.spec.ts:8:3 › camera 1440 (4.7s)
+160.0.8195.19 390 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3523.699999999255,
+  frames: 112,
+  fps: 31.78477168885651,
+  canvas: [ 388, 388 ]
+}
+  ok  7 tests\e2e\motion.spec.ts:8:3 › camera 390 (4.7s)
+  ok  8 tests\e2e\play.spec.ts:6:1 › start, audio, help, camera fallback and storage (2.0s)
+  ok  9 tests\e2e\play.spec.ts:38:1 › complete bot game and continue after terminal (2.3s)
+O opening, easy, medium, hard ms [ 38.900000002235174, 21.900000002235174, 39.5, 1516.4000000022352 ]
+  ok 10 tests\e2e\play.spec.ts:72:1 › O opening and worker latency, cancel and restore (6.3s)
+  ok 11 tests\e2e\recovery.spec.ts:3:1 › context loss during bot turn keeps the request (2.6s)
+  ok 12 tests\e2e\recovery.spec.ts:24:1 › full 3D local match and replay (2.3s)
+
+  12 passed (37.6s)
