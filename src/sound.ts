@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import type { useGame } from './stores/game'
 
-export function useSound(game: Pick<ReturnType<typeof useGame>,'history'|'position'>) {
+export function useSound(game: Pick<ReturnType<typeof useGame>, 'history' | 'position'>) {
   const enabled = ref(true)
   try {
     enabled.value = localStorage.getItem('caroSound') !== 'off'

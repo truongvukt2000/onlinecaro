@@ -1,0 +1,11 @@
+npm notice run test:e2e
+npm notice run playwright test online --output=test-results/live
+
+Running 2 tests using 1 worker
+
+(node:31500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\online.spec.ts:34:1 › online duel, reload and win (8.4s)
+  ok 2 tests\e2e\online.spec.ts:64:1 › four simultaneous sessions, two Swiss rounds (22.5s)
+
+  2 passed (32.0s)

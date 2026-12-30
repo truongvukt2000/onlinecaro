@@ -33,13 +33,24 @@ import './mascots.css'
 import { useSound } from './sound'
 const g = useGame(),
   draft = reactive({ ...g.config })
-const net=useOnline()
-const match=reactive({
- get active(){return net.active||g.active},
- get history(){return net.active?net.history:g.history},
- get position(){return net.active?net.position:g.position},
- get phase(){return net.active?net.phase:g.phase},
- put(i:number){if(net.active)net.put(i);else g.put(i)}
+const net = useOnline()
+const match = reactive({
+  get active() {
+    return net.active || g.active
+  },
+  get history() {
+    return net.active ? net.history : g.history
+  },
+  get position() {
+    return net.active ? net.position : g.position
+  },
+  get phase() {
+    return net.active ? net.phase : g.phase
+  },
+  put(i: number) {
+    if (net.active) net.put(i)
+    else g.put(i)
+  },
 })
 const { enabled, unlock, toggle } = useSound(match)
 const touch = matchMedia('(pointer:coarse)').matches || innerWidth < 700
@@ -84,11 +95,27 @@ function take() {
   if (held.value) release()
   else held.value = true
 }
-watch([()=>g.revision,()=>match.active,()=>net.round,()=>net.history.length,()=>net.connected,()=>net.game?.result], release)
-watch(()=>[net.active,net.round],()=>{clear();zoom.value=false})
+watch(
+  [
+    () => g.revision,
+    () => match.active,
+    () => net.round,
+    () => net.history.length,
+    () => net.connected,
+    () => net.game?.result,
+  ],
+  release,
+)
+watch(
+  () => [net.active, net.round],
+  () => {
+    clear()
+    zoom.value = false
+  },
+)
 watch(() => [flat.value, top.value, reset.value, zoom.value], clear)
 const levels = { easy: 'Dễ', medium: 'Vừa', hard: 'Khó' }
-const rule = computed(() => net.room?.rule??(g.active ? g.config.rule : draft.rule))
+const rule = computed(() => net.room?.rule ?? (g.active ? g.config.rule : draft.rule))
 const last = computed(() => match.history.at(-1))
 function result() {
   const s = last.value?.side
@@ -97,15 +124,25 @@ function result() {
     ? s + ' thắng'
     : (s === g.config.human ? 'Bạn' : 'Máy') + ' thắng (' + s + ')'
 }
-const onlineStatus=computed(()=>{
- const m=net.game
- if(!m)return ''
- if(m.result)return m.result==='draw'?'Hòa':(net.side===m.result?'Bạn thắng':'Bạn thua')+(m.reason==='time'?' · hết giờ':m.reason==='resign'?' · đầu hàng':'')
- if(!net.connected)return 'Đang kết nối lại…'
- return (p.value.turn===net.side?'Lượt bạn':'Lượt đối thủ')+' · '+net.duration+'s'
+const onlineStatus = computed(() => {
+  const m = net.game
+  if (!m) return ''
+  if (m.result)
+    return m.result === 'draw'
+      ? 'Hòa'
+      : (net.side === m.result ? 'Bạn thắng' : 'Bạn thua') +
+          (m.reason === 'time' ? ' · hết giờ' : m.reason === 'resign' ? ' · đầu hàng' : '')
+  if (!net.connected) return 'Đang kết nối lại…'
+  return (p.value.turn === net.side ? 'Lượt bạn' : 'Lượt đối thủ') + ' · ' + net.duration + 's'
 })
 const status = computed(() =>
- net.active?onlineStatus.value:match.phase === 'thinking' ? 'Máy đang suy nghĩ…' : p.value.done ? result() : 'Lượt ' + p.value.turn,
+  net.active
+    ? onlineStatus.value
+    : match.phase === 'thinking'
+      ? 'Máy đang suy nghĩ…'
+      : p.value.done
+        ? result()
+        : 'Lượt ' + p.value.turn,
 )
 function fail() {
   flat.value = true
@@ -125,7 +162,8 @@ function open(info: boolean) {
   dialog.value?.showModal()
 }
 function start() {
-  if (match.history.length && !match.position.done && !confirm('Bỏ ván đang chơi và bắt đầu lại?')) return
+  if (match.history.length && !match.position.done && !confirm('Bỏ ván đang chơi và bắt đầu lại?'))
+    return
   g.start(draft)
   zoom.value = false
 }
@@ -164,7 +202,7 @@ function menu() {
         <button aria-label="Cài đặt" @click="open(false)"><Settings2 /></button>
       </nav>
     </header>
-    <Tournament v-if="net.open&&!net.active"/>
+    <Tournament v-if="net.open && !net.active" />
     <main v-else :class="{ playing: match.active }">
       <section class="arena">
         <div v-if="match.active" class="mini">{{ status }} · {{ match.history.length }} nước</div>
@@ -218,7 +256,9 @@ function menu() {
         <template v-if="!match.active">
           <div class="eyebrow"><span></span> BÀN CỜ 15 × 15</div>
           <h1>Thiết lập ván</h1>
-          <button class="wide tournament" @click="net.open=true"><Trophy/>Giải Thụy Sĩ online<ArrowRight/></button>
+          <button class="wide tournament" @click="net.open = true">
+            <Trophy />Giải Thụy Sĩ online<ArrowRight />
+          </button>
           <h3>Chế độ chơi</h3>
           <div class="row modes">
             <button :class="{ on: draft.mode === 'bot' }" @click="draft.mode = 'bot'">
@@ -272,7 +312,10 @@ function menu() {
             {{ rule === 'five' ? 'CARO 5 QUÂN' : 'TỰ DO' }} · {{ match.history.length }} NƯỚC
           </div>
           <h1 aria-live="polite">{{ status }}</h1>
-          <p v-if="net.active" class="identity">Bạn cầm {{net.side}} · Phòng {{net.room?.code}} · Vòng {{net.round}}/{{net.room?.limit}}</p>
+          <p v-if="net.active" class="identity">
+            {{ net.owner ? 'Chủ phòng · ' : '' }}Bạn cầm {{ net.side }} · Phòng
+            {{ net.room?.code }} · Vòng {{ net.round }}/{{ net.room?.limit }}
+          </p>
           <div ref="hands" class="row players">
             <button
               v-for="s in ['X', 'O'] as const"
@@ -288,37 +331,55 @@ function menu() {
                 :active="!p.done && !net.game?.result && p.turn === s"
                 :held="held && p.turn === s"
                 :throwing="flying.some((m) => m.side === s)"
-                :won="net.active?net.game?.result===s:p.done && !!p.lines.length && last?.side === s"
+                :won="
+                  net.active
+                    ? net.game?.result === s
+                    : p.done && !!p.lines.length && last?.side === s
+                "
               />
               <span
                 ><b :class="s">{{ s }}</b>
                 {{
-                  net.active?net.label(s):g.config.mode === 'local'
-                    ? 'Người ' + (s === 'X' ? 1 : 2)
-                    : g.config.human === s
-                      ? 'Bạn'
-                      : 'Máy · ' + levels[g.config.level]
+                  net.active
+                    ? net.label(s)
+                    : g.config.mode === 'local'
+                      ? 'Người ' + (s === 'X' ? 1 : 2)
+                      : g.config.human === s
+                        ? 'Bạn'
+                        : 'Máy · ' + levels[g.config.level]
                 }}</span
               >
               <small>{{
-                net.active&&net.game?.result?(net.game.result===s?'Thắng!':''):net.game&&s!==net.side?(net.snap?.online.includes(net.game[s])?'Đối thủ':'Mất mạng'):p.done
-                  ? p.lines.length && last?.side === s
+                net.active && net.game?.result
+                  ? net.game.result === s
                     ? 'Thắng!'
                     : ''
-                  : p.turn !== s
-                    ? 'Chờ lượt'
-                    : match.phase === 'thinking'
-                      ? 'Đang nghĩ…'
-                      : held
-                        ? 'Trả quân'
-                        : quick
-                          ? 'Sẵn sàng'
-                          : 'Bốc quân'
+                  : net.game && s !== net.side
+                    ? net.snap?.online.includes(net.game[s])
+                      ? 'Đối thủ'
+                      : 'Mất mạng'
+                    : p.done
+                      ? p.lines.length && last?.side === s
+                        ? 'Thắng!'
+                        : ''
+                      : p.turn !== s
+                        ? 'Chờ lượt'
+                        : match.phase === 'thinking'
+                          ? 'Đang nghĩ…'
+                          : held
+                            ? 'Trả quân'
+                            : quick
+                              ? 'Sẵn sàng'
+                              : 'Bốc quân'
               }}</small>
             </button>
           </div>
-          <p v-if="net.active&&net.message" role="alert">{{net.message}}</p>
-          <p v-else-if="!p.done && !quick && (!net.active||net.phase==='playing')" class="prompt" role="status">
+          <p v-if="net.active && net.message" role="alert">{{ net.message }}</p>
+          <p
+            v-else-if="!p.done && !quick && (!net.active || net.phase === 'playing')"
+            class="prompt"
+            role="status"
+          >
             {{
               match.phase === 'thinking'
                 ? 'Máy đang chọn ô…'
@@ -328,7 +389,7 @@ function menu() {
             }}
           </p>
           <button
-            v-if="touch && !p.done && (!net.active||net.phase==='playing')"
+            v-if="touch && !p.done && (!net.active || net.phase === 'playing')"
             class="primary"
             :disabled="selected === undefined"
             @click="selected !== undefined && match.put(selected)"
@@ -336,22 +397,29 @@ function menu() {
             Đặt quân {{ p.turn }}
           </button>
           <template v-if="net.active">
- <p v-if="net.room?.nextAt" class="prompt">Vòng tiếp theo sau {{net.duration}} giây</p>
- <p v-else-if="net.game?.result&&!net.room?.finished" class="prompt">Đang chờ các bàn khác…</p>
- <div class="row actions">
- <button v-if="!net.game?.result" :disabled="!net.connected" @click="net.resign">Đầu hàng</button>
- <button class="tournament" @click="net.show=false"><Trophy/>{{net.room?.finished?'Kết quả giải':'Xếp hạng'}}</button>
- </div>
- </template>
- <template v-else>
- <button v-if="p.done" class="primary" @click="start">Chơi lại <RotateCcw /></button>
-          <div class="row actions">
-            <button :disabled="g.back < 0" @click="g.undo"><Undo2 />Hoàn tác</button
-            ><button v-if="!p.done" @click="start"><RotateCcw />Ván mới</button>
-          </div>
-          <button class="wide" @click="menu"><House />Về menu</button></template>
+            <p v-if="net.room?.nextAt" class="prompt">Vòng tiếp theo sau {{ net.duration }} giây</p>
+            <p v-else-if="net.game?.result && !net.room?.finished" class="prompt">
+              Đang chờ các bàn khác…
+            </p>
+            <div class="row actions">
+              <button v-if="!net.game?.result" :disabled="!net.connected" @click="net.resign">
+                Đầu hàng
+              </button>
+              <button class="tournament" @click="net.show = false">
+                <Trophy />{{ net.room?.finished ? 'Kết quả giải' : 'Xếp hạng' }}
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <button v-if="p.done" class="primary" @click="start">Chơi lại <RotateCcw /></button>
+            <div class="row actions">
+              <button :disabled="g.back < 0" @click="g.undo"><Undo2 />Hoàn tác</button
+              ><button v-if="!p.done" @click="start"><RotateCcw />Ván mới</button>
+            </div>
+            <button class="wide" @click="menu"><House />Về menu</button></template
+          >
         </template>
-        <p v-if="!net.open&&g.warning" role="alert">{{ g.warning }}</p>
+        <p v-if="!net.open && g.warning" role="alert">{{ g.warning }}</p>
         <p v-if="g.active && g.botWarning" role="status">{{ g.botWarning }}</p>
       </aside>
     </main>

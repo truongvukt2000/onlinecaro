@@ -10,7 +10,7 @@ function center(el?: Element | null) {
 }
 
 // Cosmetic only. A cancelled flight must never cancel a committed move.
-export function useDelivery(game: Pick<ReturnType<typeof useGame>,'active'|'history'>) {
+export function useDelivery(game: Pick<ReturnType<typeof useGame>, 'active' | 'history'>) {
   const board3d = useTemplateRef<InstanceType<typeof Board3D>>('board3d')
   const surface = useTemplateRef<HTMLElement>('surface')
   const hands = useTemplateRef<HTMLElement>('hands')

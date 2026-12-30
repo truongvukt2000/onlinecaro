@@ -395,15 +395,30 @@ small {
   }
 }
 button.tournament {
- color:#ffdc83;
- border-color:#996b34;
- background:linear-gradient(110deg,#453120,#211f31);
+  color: #ffdc83;
+  border-color: #996b34;
+  background: linear-gradient(110deg, #453120, #211f31);
 }
-button.tournament:hover:not(:disabled){background:#563e29}
-.players button {min-width:0}
-.players button span {max-width:100%;overflow-wrap:anywhere}
-.identity{font-size:13px;color:var(--accent)}
-@media(max-width:760px){
- main:not(.playing) .viewport{width:min(52vw,17svh)}
- .tournament.wide{margin-top:8px;min-height:40px}
+button.tournament:hover:not(:disabled) {
+  background: #563e29;
+}
+.players button {
+  min-width: 0;
+}
+.players button span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.identity {
+  font-size: 13px;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  main:not(.playing) .viewport {
+    width: min(52vw, 17svh);
+  }
+  .tournament.wide {
+    margin-top: 8px;
+    min-height: 40px;
+  }
 }

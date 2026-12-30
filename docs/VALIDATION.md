@@ -1,5 +1,14 @@
 # Kiểm chứng Caro 3D V1
 
+## Bản online trên GitHub Pages
+
+- [Game công khai](https://truongvukt2000.github.io/onlinecaro/) · [Lần phát hành 7a25f50](https://github.com/truongvukt2000/onlinecaro/actions/runs/52668144040) thành công. HTTP 200 và đúng tệp JS của bản build.
+- Node 24.24.0, npm 12.2.2. Typecheck, lint, build và 40/40 Vitest đạt. Kiểm tra ghép cặp đến 16 người, điểm, hệ số, lượt nghỉ, sai lượt, hết giờ và hòa sau 225 nước.
+- [14/14 Playwright](online-node.txt) trên bản production cục bộ dùng Socket.IO. Chạy bằng `npm run test:e2e` sau build.
+- [2/2 Playwright trên URL Pages](online-pages.txt) dùng PeerJS và WebRTC với trình duyệt chủ phòng. Để kiểm tra lại trong PowerShell, đặt `$env:TEST_PAGES='1'` rồi chạy `npm run test:e2e -- online`. Bỏ biến này khi quay về kiểm thử cục bộ.
+- Hai phiên chơi đến thắng, thử tải lại khách, chặn đánh sai lượt và kiểm tra 5 ô thắng. Bốn phiên thi đấu hai vòng, dùng đầu hàng để kết thúc từng bàn, kiểm tra cùng nhận bảng xếp hạng với người dẫn đầu 2 điểm. [Sảnh](screenshots/online-lobby.png) · [Trận](screenshots/online-match.png) · [Màn hình nhỏ](screenshots/online-mobile.png) · [Kết quả](screenshots/online-results.png).
+- Các phiên Chromium độc lập trên cùng máy Windows, có viewport 390 × 844. Chưa đo trên điện thoại thật, qua nhiều mạng/NAT hay với 16 thiết bị đồng thời. Chủ phòng WebRTC cần giữ tab hoạt động. Các mốc dưới đây là kết quả các bản trước.
+
 Ngày 14/12/2026, Windows x64, Intel Core i7-13700H, Intel Iris Xe, Node 24.22.3, npm 12.2.2. Thư mục đầu vào chỉ chứa hai tài liệu, không có Git. Không triển khai online.
 
 ## Cập nhật Mèo X và Thỏ O

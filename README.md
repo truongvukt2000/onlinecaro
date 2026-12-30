@@ -1,19 +1,35 @@
 # Caro 3D
 
-Chơi hai người trên cùng thiết bị hoặc đấu máy ngay trong trình duyệt. Giao diện tiếng Việt, bàn 15 × 15. V1 chạy phía máy khách, không cần tài khoản, khóa API hay dịch vụ AI.
+**[Chơi trên GitHub Pages](https://truongvukt2000.github.io/onlinecaro/)**
+
+Bàn 15 × 15, giao diện tiếng Việt. Chơi giải Thụy Sĩ online, đấu máy đơn hoặc chơi hai người cùng thiết bị. Không cần đăng ký.
+
+## Tạo giải online
+
+1. Chọn **Giải Thụy Sĩ online → Tạo phòng**. Nhập tên hiển thị, chọn luật và thời gian mỗi nước (30, 60 hoặc 90 giây).
+2. Bấm **Mở phòng**, sao chép liên kết và gửi cho bạn bè. Khách mở liên kết, nhập tên và chọn **Tham gia**, hoặc dùng **Vào phòng** với mã 6 ký tự. Mỗi người dùng một trình duyệt hoặc hồ sơ riêng.
+3. Khi có 2–16 người đã kết nối, chủ phòng chọn số vòng và bấm **Bắt đầu giải**. Hai người chơi một ván. Giải 16 người mặc định 5 vòng.
+4. X đi trước. Đồng hồ tính lại sau từng nước. Hết giờ hoặc đầu hàng thì thua ván đó. Không hoàn tác trong giải. Có thể xem xếp hạng khi đang chơi, đồng hồ vẫn chạy.
+5. Khi tất cả bàn đã xong, vòng kế tiếp tự bắt đầu sau 12 giây. Xem **Kết quả giải** để biết người vô địch, điểm và lịch ghép cặp từng vòng.
+
+Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng số lượt X/O. Nếu lẻ người, ưu tiên người chưa nghỉ, ở nhóm cuối bảng. Thắng hoặc nghỉ được 1 điểm, hòa 0,5, thua 0. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm. Đây là quy ước của game.
+
+**Trên GitHub Pages**, trình duyệt chủ phòng điều phối ván qua WebRTC. Giữ tab chủ phòng mở và tránh để thiết bị ngủ. [PeerJS](https://peerjs.com/docs/) hỗ trợ thiết lập kết nối. Hãy chơi với người quen, các bên có thể thấy địa chỉ IP của nhau và chủ phòng kiểm soát trạng thái. Một số mạng chặn WebRTC. Nếu mất kết nối, mở lại đúng link bằng trình duyệt cũ. Vé vào lại và dữ liệu phòng của chủ được lưu trong localStorage nếu trình duyệt cho phép. Xóa dữ liệu trang có thể làm mất ghế hoặc phòng.
+
+![Kết quả giải bốn người](docs/screenshots/online-results.png)
 
 ![Thiết lập ván](docs/screenshots/menu.png)
 
 ## Chạy tại máy
 
-Dùng Node.js 24 (đã thử 24.22.3, npm 12.2.2). Các nhánh Node được khai báo trong `package.json` theo yêu cầu của [Vite](https://vite.dev/guide/), Vue và các gói kiểm thử trong lockfile.
+Dùng Node.js 24 (đã thử 24.24.0, npm 12.2.2). Các nhánh Node được khai báo trong `package.json` theo yêu cầu của [Vite](https://vite.dev/guide/), Vue và các gói kiểm thử trong lockfile.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite in ra. Để xem bản phát hành đã tạo sẵn, chạy `npm run preview` sau khi cài thư viện. Để tạo lại và kiểm tra từ đầu, chạy lần lượt
+Mở địa chỉ Vite in ra. Sau khi build, dùng `npm start` để chạy bản Node.js tại http://127.0.0.1:4173/. `npm run preview` dùng cho kiểm tra tạm thời. Để tạo lại và kiểm tra từ đầu, chạy lần lượt
 
 ```sh
 npm run typecheck
@@ -51,6 +67,12 @@ Playwright tự phục vụ `dist/` trên 127.0.0.1 cổng 4183. Cần để tr�
 
 Máy xét thắng ngay và chặn nguy cơ tức thời theo luật hiện tại trước khi giới hạn ứng viên gần quân. Dễ chọn có trọng số trong nhóm tốt, Vừa tìm nông, Khó dùng negamax với alpha–beta và tăng dần độ sâu. Ngân sách lần lượt là 200, 600 và 1.500 ms. Nếu worker lỗi hoặc chờ khoảng 2 giây, ứng dụng dùng ô giữa nếu trống hoặc ô trống đầu tiên. Đây là dự phòng hợp lệ, có thể bỏ sót chiến thuật. Máy không bảo đảm thắng và có thể không chặn hết nhiều đe dọa độc lập.
 
+## Vận hành máy chủ riêng
+
+`npm run build` tạo `dist/` và `dist-server/main.mjs`. Máy chủ cần cả hai, Node và các gói production từ `npm ci --omit=dev`. Chạy `npm start` từ gốc dự án. Cấu hình `HOST`, `PORT`, `CARO_DATA` theo môi trường. Để thử LAN, đặt `$env:HOST='0.0.0.0'` trong PowerShell rồi chạy `npm start` và truy cập qua IP LAN. Khi đưa lên Internet cần HTTPS, proxy WebSocket cùng origin, giữ nguyên Host và chuyển tiếp /socket.io/. Dùng một tiến trình với ổ đĩa riêng. Máy chủ tự xác thực lượt và tính kết quả bằng engine dùng chung. Bản ghi phòng chứa vé bí mật, mặc định ở `~/.caro-3d/rooms`, ngoài thư mục web. Phòng không còn ai kết nối được dọn sau 24 giờ không cập nhật. Dev và preview mặc định lưu trong RAM.
+
+Các phòng Node.js dùng Socket.IO, độc lập với phòng WebRTC trên Pages. Các file liên quan gồm `src/game/swiss.ts`, `src/game/lobby.ts`, `src/stores/online.ts`, `src/network/direct.ts`, `server/rooms.ts` và `src/components/Tournament.vue`.
+
 ## Đưa lên host tĩnh
 
-Chạy `npm run build`, đưa toàn bộ **nội dung** `dist/` lên cùng một thư mục web, giữ nguyên cây `assets/`. Cấu hình trang mặc định `index.html`, phục vụ JavaScript và phông chữ đúng MIME qua HTTP(S), cho phép worker cùng origin. Đường dẫn tài nguyên tương đối hỗ trợ thư mục con. Mở bằng HTTP(S) để worker tải được. `vite preview` chỉ dùng kiểm tra cục bộ. Dự án chưa xuất bản công khai và không gồm online V2.
+Chạy `npm run build`, đưa toàn bộ **nội dung** `dist/` lên cùng một thư mục web, giữ nguyên cây `assets/`. Cấu hình trang mặc định `index.html`, phục vụ JavaScript và phông chữ đúng MIME qua HTTP(S), cho phép worker cùng origin. Đường dẫn tài nguyên tương đối hỗ trợ thư mục con. Mở bằng HTTP(S) để worker tải được. `vite preview` chỉ dùng kiểm tra cục bộ. GitHub Pages dùng thư mục gốc của nhánh `gh-pages` có `.nojekyll`. Khi phát hành lại, cập nhật nhánh này bằng nội dung `dist/` sau khi build, độc lập với nhánh mã nguồn `main`. Game tự dùng WebRTC trên `*.github.io`. Nếu dùng tên miền tĩnh khác, đặt `VITE_DIRECT=1` khi build. Giải với đối thủ AI và giải offline dành cho V2.
