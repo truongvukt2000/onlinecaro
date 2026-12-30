@@ -1,5 +1,13 @@
 # Kiểm chứng Caro 3D V1
 
+## Đặt quân trực tiếp · 30/12/2026
+
+[Bản phát hành 35cf5c7](https://github.com/truongvukt2000/onlinecaro/actions/runs/52670673892) dùng mã nguồn [b295572](https://github.com/truongvukt2000/onlinecaro/commit/b295572). Đã kiểm tra HTTP 200 và tệp `index-SYIbEnIv.js` trên Pages.
+
+- Typecheck, lint, build và 40/40 Vitest đạt. Playwright đạt [16/16 trên Node](direct-node.txt) và [16/16 trên Pages](direct-pages.txt) với Chromium. Chạy `npm run test:e2e` ở máy cục bộ hoặc đặt `$env:TEST_PAGES='1'` trước lệnh này để kiểm tra trang công khai.
+- Đã thử nhấp trực tiếp trên 2D, 3D, cửa sổ hẹp, thiết lập cũ ở cả hai trạng thái, tiếp tục ván và hoàn tác. [Hai nhân vật](screenshots/mascots.png) chỉ hiển thị trạng thái. [Cảm ứng giả lập](screenshots/mobile.png) vẫn cho đổi ô trước khi xác nhận.
+- Đấu máy, hai người và giải online đều dùng cùng cách đặt quân. Thử sai lượt, tải lại trang khách, chơi hết ván và chuyển vòng trong giải bốn người trên cùng máy. Chưa kiểm tra điện thoại vật lý.
+
 ## Bản online trên GitHub Pages
 
 - [Game công khai](https://truongvukt2000.github.io/onlinecaro/) · [Lần phát hành 7a25f50](https://github.com/truongvukt2000/onlinecaro/actions/runs/52668144040) thành công. HTTP 200 và đúng tệp JS của bản build.
@@ -11,9 +19,9 @@
 
 Ngày 14/12/2026, Windows x64, Intel Core i7-13700H, Intel Iris Xe, Node 24.22.3, npm 12.2.2. Thư mục đầu vào chỉ chứa hai tài liệu, không có Git. Không triển khai online.
 
-## Cập nhật Mèo X và Thỏ O
+## Lịch sử phiên bản Mèo X và Thỏ O trước khi đổi cách đặt quân
 
-Chạy lại typecheck, lint, 29/29 Vitest, build và [12/12 Playwright](mascots.txt) sau khi thêm hai nhân vật. Kiểm tra bốc và trả quân, khóa lượt, hoàn tác giữa hoạt ảnh, giảm chuyển động, đánh nhanh, hai camera, bàn phím và cảm ứng giả lập. [Hai nhân vật](screenshots/mascots.png) · [Đang đưa quân xuống bàn](screenshots/throw.png). Số đo Edge bên dưới thuộc lần nghiệm thu MVP trước khi thêm nhân vật.
+Chạy lại typecheck, lint, 29/29 Vitest, build và [12/12 Playwright](mascots.txt) sau khi thêm hai nhân vật. [Hoạt ảnh ở bản cũ](screenshots/throw.png). Số đo Edge bên dưới thuộc lần nghiệm thu MVP trước khi thêm nhân vật.
 
 ## Bản production ban đầu
 

@@ -1,0 +1,44 @@
+npm notice run test:e2e
+npm notice run playwright test
+[WebServer] npm notice run start
+[WebServer] npm notice run node dist-server/main.mjs
+[WebServer] (node:40480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 16 tests using 1 worker
+
+(node:23100) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\board.spec.ts:6:3 › WebGL top (1.9s)
+  ok  2 tests\e2e\board.spec.ts:6:3 › WebGL angle (1.7s)
+  ok  3 tests\e2e\board.spec.ts:51:1 › touch (1.9s)
+  ok  4 tests\e2e\flat.spec.ts:2:1 › PvP keyboard (905ms)
+  ok  5 tests\e2e\mascots.spec.ts:3:3 › play immediately with previous preference off (1.5s)
+  ok  6 tests\e2e\mascots.spec.ts:3:3 › play immediately with previous preference on (1.3s)
+  ok  7 tests\e2e\mascots.spec.ts:41:1 › mouse on narrow desktop places in one click (474ms)
+160.0.8195.19 1440 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3529.7999999523163,
+  frames: 74,
+  fps: 20.964360587285302,
+  canvas: [ 668, 668 ]
+}
+  ok  8 tests\e2e\motion.spec.ts:8:3 › camera 1440 (4.7s)
+160.0.8195.19 390 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3501.2999999523163,
+  frames: 91,
+  fps: 25.990346443103796,
+  canvas: [ 388, 388 ]
+}
+  ok  9 tests\e2e\motion.spec.ts:8:3 › camera 390 (4.8s)
+  ok 10 tests\e2e\online.spec.ts:36:1 › online duel, reload and win (2.1s)
+  ok 11 tests\e2e\online.spec.ts:76:1 › four simultaneous sessions, two Swiss rounds (15.2s)
+  ok 12 tests\e2e\play.spec.ts:6:1 › start, audio, help, camera fallback and storage (1.6s)
+  ok 13 tests\e2e\play.spec.ts:37:1 › complete bot game and continue after terminal (1.9s)
+O opening, easy, medium, hard ms [ 20.100000143051147, 20, 38.299999952316284, 1514.9000000953674 ]
+  ok 14 tests\e2e\play.spec.ts:70:1 › O opening and worker latency, cancel and restore (5.8s)
+  ok 15 tests\e2e\recovery.spec.ts:3:1 › context loss during bot turn keeps the request (2.4s)
+  ok 16 tests\e2e\recovery.spec.ts:23:1 › full 3D local match and replay (3.0s)
+
+  16 passed (54.9s)

@@ -1,0 +1,45 @@
+npm notice run test:e2e
+npm notice run playwright test --output=test-results/pages
+
+Running 16 tests using 1 worker
+
+(node:23880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\board.spec.ts:6:3 › WebGL top (2.7s)
+  ok  2 tests\e2e\board.spec.ts:6:3 › WebGL angle (2.0s)
+  ok  3 tests\e2e\board.spec.ts:51:1 › touch (2.3s)
+  ok  4 tests\e2e\flat.spec.ts:2:1 › PvP keyboard (1.2s)
+  ok  5 tests\e2e\mascots.spec.ts:3:3 › play immediately with previous preference off (1.8s)
+  ok  6 tests\e2e\mascots.spec.ts:3:3 › play immediately with previous preference on (1.7s)
+  ok  7 tests\e2e\mascots.spec.ts:41:1 › mouse on narrow desktop places in one click (752ms)
+160.0.8195.19 1440 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3517.0999999046326,
+  frames: 75,
+  fps: 21.324386569057932,
+  canvas: [ 668, 668 ]
+}
+  ok  8 tests\e2e\motion.spec.ts:8:3 › camera 1440 (5.0s)
+160.0.8195.19 390 {
+  device: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  ms: 3506.5,
+  frames: 90,
+  fps: 25.66661913589049,
+  canvas: [ 388, 388 ]
+}
+  ok  9 tests\e2e\motion.spec.ts:8:3 › camera 390 (5.2s)
+  ok 10 tests\e2e\online.spec.ts:36:1 › online duel, reload and win (6.5s)
+  ok 11 tests\e2e\online.spec.ts:76:1 › four simultaneous sessions, two Swiss rounds (22.0s)
+  ok 12 tests\e2e\play.spec.ts:6:1 › start, audio, help, camera fallback and storage (2.0s)
+  ok 13 tests\e2e\play.spec.ts:37:1 › complete bot game and continue after terminal (2.5s)
+O opening, easy, medium, hard ms [
+  56.69999980926514,
+  20.800000190734863,
+  36.700000047683716,
+  1514.1000001430511
+]
+  ok 14 tests\e2e\play.spec.ts:70:1 › O opening and worker latency, cancel and restore (6.3s)
+  ok 15 tests\e2e\recovery.spec.ts:3:1 › context loss during bot turn keeps the request (2.9s)
+  ok 16 tests\e2e\recovery.spec.ts:23:1 › full 3D local match and replay (3.0s)
+
+  16 passed (1.1m)
