@@ -1,5 +1,21 @@
 # Kiểm chứng Caro 3D V1
 
+## Chat và emoji theo bàn · 31/12/2026
+
+Đã kiểm tra [Caro 3D trên GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) với [mã nguồn 2edbe0b](https://github.com/truongvukt2000/onlinecaro/commit/2edbe0b), [bản phát hành f198e60](https://github.com/truongvukt2000/onlinecaro/commit/f198e60) và Worker `65bed81c`. Trang trả về HTTP 200. Cả 24 tệp HTML, CSS, JavaScript và phông chữ trùng từng byte với bản build và nhánh gh-pages.
+
+| Tình huống | Kết quả |
+| --- | --- |
+| Hai người đấu BO3 và một khán giả | Ba phiên trình duyệt nhận đủ tin chữ và emoji. Bấm gửi nhanh vẫn giữ bản nháp. Tin đến không xóa ô đang chọn trên bàn cảm ứng. Đổi bên ở ván 2 vẫn giữ hội thoại, mở lại giải thì khung chat trống. |
+| Năm người, hai bàn, một khán giả | Người được nghỉ và người vừa thắng BO1 vào xem bàn 2, cùng trò chuyện với người đang thi đấu. Tin ở bàn 2 không đến bàn 1. Đổi bàn không mang bản nháp theo. Chung kết có cuộc trò chuyện mới. |
+| Phân quyền và đồng hồ | Máy chủ tự gắn tác giả và vai trò. Người còn thi đấu không thể theo dõi chat bàn khác. Khán giả được chat, không thể đặt quân hay thay đổi thể thức. Chat không thay đổi hạn đi quân và không công bố tay oẳn tù tì đang giấu. |
+| Mất kết nối | Ngắt WebSocket tại trình duyệt của chủ phòng rồi gửi emoji từ khán giả. Sau khi nối lại, chủ phòng nhận đủ tin cũ và tin vừa bỏ lỡ, không lặp tin, giữ được bản nháp và đánh tiếp. Thu gọn chat báo một tin mới và mở lại xóa chỉ báo. |
+| Màn hình hẹp | Playwright mô phỏng cảm ứng với chiều rộng 320, 360 và 390 px. Nút gửi nằm trong màn hình và trang không tràn ngang. |
+
+TypeScript, ESLint, bản build Node.js và Pages đều đạt. Vitest đạt 90/90, gồm giới hạn 40 tin, độ dài, chống gửi dồn và kiểm tra Unicode. Playwright trên Node.js đạt 32 bài, 8 bài riêng cho Worker được chạy trong bộ 26/26 bài trên Worker cục bộ. Trên bản công khai, 8 bài trình duyệt và 2 bài giao thức đều đạt. Đã thử thêm WebRTC trực tiếp trên bản build cục bộ với chủ phòng, khách và khán giả.
+
+[Người thi đấu](screenshots/chat-player.png) · [Điện thoại](screenshots/chat-mobile.png) · [Khán giả](screenshots/chat-viewer.png)
+
 ## Chọn thể thức giải · 30/12/2026
 
 [Mã nguồn 5404dcc](https://github.com/truongvukt2000/onlinecaro/commit/5404dcc) và [bản Pages 0bb22f0](https://github.com/truongvukt2000/onlinecaro/commit/0bb22f0) dùng Worker `543efb2c`. Đã đối chiếu đủ 24 tệp công khai với bản build Pages và nhánh phát hành.

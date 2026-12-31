@@ -37,10 +37,25 @@ Khi đã đánh xong cả trận hoặc được nghỉ một vòng, bấm **Xem
 
 ![Người chơi đã đấu xong đang xem bàn khác](docs/screenshots/online-watch-player.png)
 
+## Chat trong trận
+
+Người thi đấu và người đang xem cùng trò chuyện tại **Chat · Bàn 1**, **Chat · Bàn 2**… Người đang thi đấu chỉ có thể chat ở bàn của mình. Khi đấu xong hoặc được nghỉ vòng, bấm **Xem trận khác** để vào cuộc trò chuyện ở bàn đang xem. Khán giả mở link xem có thể chat ngay, không cần nhập tên.
+
+- **Máy tính** – Mở mục **Chat** dưới các nút điều khiển trận đấu. Nhập tin nhắn rồi nhấn Enter hoặc bấm nút gửi. Bấm tiêu đề để thu gọn.
+- **Điện thoại** – Chạm biểu tượng bong bóng thoại ở đầu trang. Số trên biểu tượng báo tin mới. Bấm dấu × để đóng. Đồng hồ vẫn chạy khi chat.
+- **Gửi nhanh** – Chạm 👍, 👏, 🔥, 😄, 😮 hoặc ❤️ để gửi ngay mà vẫn giữ nội dung đang gõ. Bạn cũng có thể nhập emoji từ bàn phím.
+- **Ai đọc được** – Đây là cuộc trò chuyện chung của bàn, kể cả với người vào xem sau. Người chơi có tên và ký hiệu quân khi đã chọn lượt. Người đang xem có biểu tượng mắt. Khán giả ngoài giải được gán tên tạm, ví dụ **Khán giả 34EF**. Không gửi thông tin riêng tư.
+- **Lịch sử** – Mỗi bàn hiển thị tối đa 40 tin gần nhất của trận, dùng chung giữa các ván BO3 hoặc BO5. Chuyển bàn sẽ đổi cuộc trò chuyện và xóa bản nháp. Sang vòng mới hoặc bắt đầu lại giải thì mở cuộc trò chuyện mới.
+- **Giới hạn** – Tối đa 200 ký tự mỗi tin và 4 tin trong 5 giây cho mỗi kết nối. Khi bị giới hạn, nội dung đang gõ vẫn được giữ để bạn gửi lại sau.
+
+[Giao diện điện thoại](docs/screenshots/chat-mobile.png) · [Màn hình khán giả](docs/screenshots/chat-viewer.png)
+
+![Chat trên bàn đấu của người chơi](docs/screenshots/chat-player.png)
+
 ## Mời khán giả ngoài giải
 
 - Bấm **Xem** ở danh sách phòng, hoặc chọn **Vào phòng**, nhập mã và chọn **Xem với tư cách khán giả**. Không cần nhập tên. Trong phòng chờ hoặc ở bảng xếp hạng, chọn **Sao chép link xem** để mời khán giả bằng đường dẫn kết thúc bằng `#watch/MÃ_PHÒNG`.
-- Mỗi phòng nhận tối đa 16 khán giả ngoài 16 ghế thi đấu. Khán giả xem trực tiếp bàn 2D hoặc 3D, chuyển bàn, xem tỉ số và xếp hạng. Máy chủ giữ kín lựa chọn oẳn tù tì cho đến khi công bố, chặn mọi lệnh thi đấu và quản lý phòng từ khán giả.
+- Mỗi phòng nhận tối đa 16 khán giả ngoài 16 ghế thi đấu. Khán giả xem trực tiếp bàn 2D hoặc 3D, chuyển bàn, chat, gửi emoji, xem tỉ số và xếp hạng. Máy chủ giữ kín lựa chọn oẳn tù tì cho đến khi công bố, chặn mọi lệnh thi đấu và quản lý phòng từ khán giả.
 - Khán giả không giữ phòng mở khi mọi người chơi đã rời.
 
 ![Khán giả xem trực tiếp](docs/screenshots/online-spectator.png)
@@ -118,7 +133,7 @@ npm run worker:deploy
 
 - `worker/wrangler.jsonc`: `ORIGINS` là danh sách trang được phép mở phòng, cách nhau bằng dấu phẩy. `EMPTY_SECONDS` là số giây giữ phòng sau khi người cuối cùng rời đi.
 - `.env.pages`: `VITE_ROOMS_URL` là địa chỉ Worker mà bản Pages kết nối tới.
-- Kiểm thử với Worker chạy trên máy: đặt `$env:TEST_CLOUD='1'` rồi chạy `npx playwright test online cloud toss rooms`. Cần để trống cổng 8787 và 4184.
+- Để thử với Worker chạy trên máy, đặt `$env:TEST_CLOUD='1'` rồi chạy `npx playwright test chat online cloud toss rooms`. Cần để trống cổng 8787 và 4184.
 - Kiểm thử trên link thật: đặt thêm `$env:TEST_PAGES='1'`, `$env:ROOMS_URL='wss://caro-3d-rooms.caro-3d.workers.dev'` và `$env:ROOMS_ORIGIN='https://truongvukt2000.github.io'`.
 - Gói miễn phí có [giới hạn mỗi ngày](https://developers.cloudflare.com/durable-objects/platform/pricing/). Khi vượt mức, phòng online báo lỗi đến 7 giờ sáng hôm sau (giờ Việt Nam).
 
