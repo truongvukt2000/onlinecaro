@@ -1,5 +1,26 @@
 # Kiểm chứng Caro 3D V1
 
+## Bố cục trận đấu và khung chat · 31/12/2026
+
+Đã đối chiếu [mã nguồn 5309360](https://github.com/truongvukt2000/onlinecaro/commit/5309360) và [bản phát hành ac9f2aa](https://github.com/truongvukt2000/onlinecaro/commit/ac9f2aa). [GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) trả về HTTP 200. Cả 24 tệp công khai trùng từng byte với bản build và nhánh gh-pages. Máy chủ phòng không thay đổi.
+
+Trong trận BO1 hai người, Playwright đo chiều cao vùng đọc tin (`.chat-log`) và cạnh bàn 2D (`.flat`) bằng `getBoundingClientRect()`. Số liệu làm tròn đến pixel CSS gần nhất. Cột trước đo trên bản cũ chạy cục bộ, cột sau đo trên GitHub Pages.
+
+| Cửa sổ | Chat trước | Chat sau | Cạnh bàn trước và sau |
+| --- | ---: | ---: | ---: |
+| 1755 × 954 | 153 px | 337 px | 679 px |
+| 1440 × 900 | 144 px | 299 px | 628 px |
+| 1366 × 768 | 123 px | 270 px | 504 px |
+| 761 × 740 | 118 px | 260 px | 379 px |
+
+- Ở các chiều rộng đã thử từ 1200 px trở lên, tâm bảng tỉ số khớp với tâm bàn và tâm nút **Xếp hạng** khớp với tâm cột phải, sai số dưới 1 px. **Đầu hàng** nằm cạnh đồng hồ. Đã hủy xác nhận đầu hàng, mở xếp hạng và trở lại đúng ván đang chơi.
+- Đang đọc tin mới, thu nhỏ cửa sổ vẫn thấy trọn tin cuối. Đã cuộn lên đọc tin cũ thì khung chat không kéo người đọc xuống cuối. Đổi từ máy tính sang bố cục điện thoại rồi quay lại vẫn giữ đủ bảy tin và bản nháp.
+- Ở chiều rộng tối đa 760 px, tỉ số và các nút nằm dưới bàn cờ. Chat mở từ biểu tượng ở đầu trang. Đã mô phỏng cảm ứng ở các chiều rộng 320, 360 và 390 px.
+
+TypeScript, ESLint, Prettier và cả hai bản build đều đạt. Vitest đạt 90/90. Playwright đạt 32 bài trên Node.js, 8 bài dành riêng cho Worker được chạy trong bộ 26/26 bài trên Cloudflare cục bộ. Trên GitHub Pages, cả 8 bài trong `chat.spec.ts` và `online.spec.ts` đều đạt, bao gồm xem bàn khác khi nghỉ vòng hoặc đã đấu xong, chọn lượt giữa các ván và bắt đầu lại giải.
+
+[Bố cục BO1 ở 1755 × 954](screenshots/online-bo1-layout.png) · [Trận có chat](screenshots/chat-player.png) · [Khán giả](screenshots/chat-viewer.png) · [Người chơi xem bàn khác](screenshots/online-watch-player.png) · [Điện thoại](screenshots/chat-mobile.png)
+
 ## Chat và emoji theo bàn · 31/12/2026
 
 Đã kiểm tra [Caro 3D trên GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) với [mã nguồn 2edbe0b](https://github.com/truongvukt2000/onlinecaro/commit/2edbe0b), [bản phát hành f198e60](https://github.com/truongvukt2000/onlinecaro/commit/f198e60) và Worker `65bed81c`. Trang trả về HTTP 200. Cả 24 tệp HTML, CSS, JavaScript và phông chữ trùng từng byte với bản build và nhánh gh-pages.
