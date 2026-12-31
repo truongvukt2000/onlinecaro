@@ -2,6 +2,8 @@
 
 ## Nâng cấp máy Vừa và Khó · 31/12/2026
 
+Bản Pages [ce39b72](https://github.com/truongvukt2000/onlinecaro/commit/ce39b72) và Worker `148c050f` dùng mã nguồn [fe98d27](https://github.com/truongvukt2000/onlinecaro/commit/fe98d27). Cả 30 tệp công khai trùng từng byte với bản phát hành.
+
 Vừa và Khó dùng bộ tìm nước mới `src/ai/solver.ts`, cả khi chơi đơn và trong phòng online. Dễ giữ nguyên. Cho bản mới đấu với bản cũ (d1c6afc) trên máy phát triển. Mỗi thế mở màn có 4 quân đặt sẵn, đánh hai lần để đổi bên, nửa số ván theo mỗi luật.
 
 | Cặp đấu | Thời gian mỗi nước | Thắng – thua – hòa |
@@ -15,7 +17,9 @@ Vừa và Khó dùng bộ tìm nước mới `src/ai/solver.ts`, cả khi chơi 
 | Khó online mới – Vừa online mới | giới hạn của máy chủ | 88 – 11 – 1 |
 
 - Trên 3.000 thế cờ ngẫu nhiên, máy không đi vào ô có quân, không bỏ lỡ nước thắng ngay và không bỏ sót ô chặn duy nhất.
-- Phòng một người với 15 máy Khó, đo trên máy phát triển: một lượt tính cho mọi bàn mất trung bình 2,4 ms, 99% dưới 6 ms (bản cũ 2,8 ms và 7,2 ms). Vài lượt đầu sau khi khởi động có thể lên khoảng 11–18 ms (bản cũ 7–14 ms). Chưa đo trên Cloudflare.
+- Phòng một người với 15 máy Khó, đo trên máy phát triển: một lượt tính cho mọi bàn mất trung bình 2,4 ms, 99% dưới 6 ms (bản cũ 2,8 ms và 7,2 ms). Vài lượt đầu sau khi khởi động có thể lên khoảng 11–18 ms (bản cũ 7–14 ms).
+- Trên Cloudflare thì nặng hơn bản cũ: ba phòng cùng lúc, mỗi phòng 15 máy Khó, một lượt tính cho mọi bàn mất 6 ms ở trung vị, khoảng 20 ms ở mức 99%, cao nhất 23 ms (bản cũ 3, 10 và 16 ms). Cả 197 lượt ghi được đều thành công, không lần nào bị ngắt.
+- Vitest đạt 102/102. Playwright đạt 33/33 trên Node, 27/27 trên Worker cục bộ và 40/40 trên Pages với Worker thật. Lần đầu trên Worker cục bộ có một bài không đạt vì bài kiểm thử bấm đúng ô máy vừa đi, đã sửa và chạy lại tám lần đều đạt.
 - Số ván ở thời gian thật còn ít, nên tỉ số cho thấy bên nào mạnh hơn chứ không phải tỉ lệ thắng chính xác. Chưa đo với người chơi và chưa thử trên điện thoại thật.
 
 ## Sáu câu thoại trong chat · 31/12/2026
