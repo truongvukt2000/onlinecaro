@@ -1,5 +1,29 @@
 # Kiểm chứng Caro 3D V1
 
+## Sáu câu thoại trong chat · 31/12/2026
+
+Đã kiểm tra [Caro 3D trên GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) với [mã nguồn 81582a6](https://github.com/truongvukt2000/onlinecaro/commit/81582a6), [bản phát hành fc2078d](https://github.com/truongvukt2000/onlinecaro/commit/fc2078d) và Worker `12521181`. Cả 30 tệp công khai trả về HTTP 200 và trùng từng byte với bản build và nhánh gh-pages. Sáu MP3 có tổng dung lượng 105.006 byte.
+
+Trong một phòng riêng trên bản công khai, chủ phòng đã gửi lần lượt sáu câu. Hai phiên Chromium độc lập đóng vai đối thủ và khán giả. Mỗi phiên nhận đúng một tin cho mỗi câu. Playwright ghi thời lượng sau giải mã, kiểm tra tín hiệu âm thanh và đo từ lúc gọi `start()` đến sự kiện `ended` theo đồng hồ Web Audio. Cả 12 lượt phát đều trọn câu. Đây là phép đo trong trình duyệt, chưa đo đầu ra loa vật lý.
+
+| Câu thoại | Tệp sau giải mã | Đối thủ | Khán giả |
+| --- | ---: | ---: | ---: |
+| Gà vãi! | 964 ms | 968 ms | 968 ms |
+| Nhanh cái tay lên! | 1181 ms | 1189 ms | 1181 ms |
+| Lêu lêu | 1331 ms | 1339 ms | 1339 ms |
+| Suy nghĩ lâu thế! | 1566 ms | 1571 ms | 1571 ms |
+| Chết mày nè | 861 ms | 869 ms | 869 ms |
+| Thua đi cưng | 1219 ms | 1221 ms | 1221 ms |
+
+- **Nghe thử và gửi** – Cả sáu câu đều nghe thử được trên máy người chọn. Đối thủ và khán giả chỉ nghe sau khi người chọn bấm **Gửi**. Bản nháp còn nguyên. Bấm nghe lại chỉ phát trên máy vừa bấm. Gõ “Gà vãi!” bằng bàn phím tạo tin chữ bình thường.
+- **Quyền và âm thanh** – Khán giả gửi được câu thoại. Tắt riêng giọng chat hoặc tắt loa game đều ngừng phát và vẫn hiện chữ. Lựa chọn tắt tiếng được giữ sau khi tải lại. Máy chủ từ chối lần gửi tiếp theo nếu chưa đủ 3 giây.
+- **Hai bàn cùng chơi** – Người đã đấu xong và người nghỉ vòng sang xem bàn 2. Khi hai người gửi gần như đồng thời, cả hai câu phát lần lượt ở bàn 2. Bàn 1 im lặng. Đổi bàn rồi quay lại hoặc tải lại trang không tự phát lịch sử.
+- **Điện thoại** – Đã mô phỏng thao tác chạm trên Chromium. Ở chiều rộng 320, 360 và 390 px, nút **Gửi** nằm trọn trong khung nhìn và trang không tràn ngang.
+
+TypeScript, ESLint, Prettier, hai bản build và 92/92 bài Vitest đều đạt. Playwright đạt 33 bài trên Node.js và 27/27 bài trên Cloudflare cục bộ, gồm 8 bài dành riêng cho Worker. Trên bản công khai, cả 9 bài trong `chat.spec.ts` và `online.spec.ts` cùng bài kiểm tra WebSocket `match chat` trong `cloud.spec.ts` đều đạt.
+
+[Bảng chọn trên máy tính](screenshots/chat-voice-picker.png) · [Bảng chọn trên điện thoại](screenshots/chat-voice-mobile.png) · [Góc nhìn khán giả](screenshots/chat-voice-table.png)
+
 ## Bố cục trận đấu và khung chat · 31/12/2026
 
 Đã đối chiếu [mã nguồn 5309360](https://github.com/truongvukt2000/onlinecaro/commit/5309360) và [bản phát hành ac9f2aa](https://github.com/truongvukt2000/onlinecaro/commit/ac9f2aa). [GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) trả về HTTP 200. Cả 24 tệp công khai trùng từng byte với bản build và nhánh gh-pages. Máy chủ phòng không thay đổi.

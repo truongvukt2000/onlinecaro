@@ -45,9 +45,13 @@ Người thi đấu và người đang xem cùng trò chuyện tại **Chat · B
 - **Khung chat** – Bấm **Chat** dưới hai nhân vật để mở hoặc thu gọn. Vùng đọc tin tự giãn theo chiều cao còn lại. Cuộn lên đọc tin cũ và bấm **tin mới** để về cuối cuộc trò chuyện. Nhập tin nhắn rồi nhấn Enter hoặc bấm nút gửi.
 - **Điện thoại** – Chạm biểu tượng bong bóng thoại ở đầu trang. Số trên biểu tượng báo tin mới. Bấm dấu × để đóng. Đồng hồ vẫn chạy khi chat.
 - **Gửi nhanh** – Chạm 👍, 👏, 🔥, 😄, 😮 hoặc ❤️ để gửi ngay mà vẫn giữ nội dung đang gõ. Bạn cũng có thể nhập emoji từ bàn phím.
+- **Câu thoại** – Bấm biểu tượng sóng âm cạnh hàng emoji, chọn một trong sáu câu để nghe thử riêng rồi bấm **Gửi** để cả bàn nghe. Tin đang gõ vẫn được giữ. Bấm lại câu trong khung chat để nghe riêng. Gõ cùng câu bằng chữ chỉ gửi văn bản.
+- **Âm thanh** – Nút loa trong bảng câu thoại bật hoặc tắt riêng giọng chat. Nút loa trên đầu trang điều khiển mọi âm thanh. Nếu vừa mở link xem, hãy chạm vào game để trình duyệt cho phép phát tiếng. Khi vào lại hoặc đổi bàn, tin cũ không tự phát.
 - **Ai đọc được** – Đây là cuộc trò chuyện chung của bàn, kể cả với người vào xem sau. Người chơi có tên và ký hiệu quân khi đã chọn lượt. Người đang xem có biểu tượng mắt. Khán giả ngoài giải được gán tên tạm, ví dụ **Khán giả 34EF**. Không gửi thông tin riêng tư.
 - **Lịch sử** – Mỗi bàn hiển thị tối đa 40 tin gần nhất của trận, dùng chung giữa các ván BO3 hoặc BO5. Chuyển bàn sẽ đổi cuộc trò chuyện và xóa bản nháp. Sang vòng mới hoặc bắt đầu lại giải thì mở cuộc trò chuyện mới.
-- **Giới hạn** – Tối đa 200 ký tự mỗi tin và 4 tin trong 5 giây cho mỗi kết nối. Khi bị giới hạn, nội dung đang gõ vẫn được giữ để bạn gửi lại sau.
+- **Giới hạn** – Tối đa 200 ký tự mỗi tin và 4 tin trong 5 giây cho mỗi kết nối. Hai lần gửi câu thoại phải cách nhau ít nhất 3 giây. Khi bị giới hạn, nội dung đang gõ vẫn được giữ để bạn gửi lại sau.
+
+[Chọn câu thoại trên máy tính](docs/screenshots/chat-voice-picker.png) · [Chọn trên điện thoại](docs/screenshots/chat-voice-mobile.png) · [Nghe lại khi xem trận](docs/screenshots/chat-voice-table.png)
 
 [Bố cục bàn đấu trên máy tính](docs/screenshots/online-bo1-layout.png) · [Giao diện điện thoại](docs/screenshots/chat-mobile.png) · [Màn hình khán giả](docs/screenshots/chat-viewer.png)
 
