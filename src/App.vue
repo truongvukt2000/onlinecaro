@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import {
   Trophy,
   Volume2,
@@ -59,6 +59,13 @@ const match = reactive({
   },
 })
 const { enabled, unlock, toggle } = useSound(match)
+const narrow = matchMedia('(max-width: 760px)')
+const mobile = ref(narrow.matches)
+function updateLayout() {
+  mobile.value = narrow.matches
+}
+narrow.addEventListener('change', updateLayout)
+onBeforeUnmount(() => narrow.removeEventListener('change', updateLayout))
 const touch = matchMedia('(pointer:coarse)').matches
 const flat = ref(false),
   top = ref(touch || innerWidth < 700),
@@ -142,18 +149,15 @@ const onlineStatus = computed(() => {
             ? 'Bạn thắng'
             : 'Bạn thua') + (m.series ? (m.result ? ' trận' : ' ván ' + m.series.game) : '')
   if (!net.connected) return 'Đang kết nối lại…'
-  if (net.toss) return 'Oẳn tù tì' + (net.toss.until ? '' : ' · ' + net.duration + 's')
-  return (
-    (net.watching
-      ? 'Lượt ' + net.label(p.value.turn)
-      : p.value.turn === net.side
-        ? 'Lượt bạn'
-        : 'Lượt đối thủ') +
-    ' · ' +
-    net.duration +
-    's'
-  )
+  if (net.toss) return 'Oẳn tù tì'
+  if (net.watching) return 'Lượt ' + net.label(p.value.turn)
+  return p.value.turn === net.side ? 'Lượt bạn' : 'Lượt đối thủ'
 })
+const turnTimer = computed(() =>
+  net.active && net.connected && net.phase !== 'ended' && !net.toss?.until
+    ? ' · ' + net.duration + 's'
+    : '',
+)
 const endReason = computed(() => {
   const end = net.between ?? net.game
   if (!end?.result || end.result === 'draw' || (end.reason !== 'time' && end.reason !== 'resign'))
@@ -231,7 +235,7 @@ function goHome() {
 </script>
 <template>
   <div @keydown.esc="clearSelection" @pointerdown.capture="unlock" @keydown.capture="unlock">
-    <header>
+    <header :class="{ 'in-match': net.active }">
       <button
         class="brand"
         aria-label="Caro 3D · Về trang chủ"
@@ -241,11 +245,15 @@ function goHome() {
         <span class="logo"><b>×</b><i></i><i></i><b>×</b></span
         >Caro <em>3D</em>
       </button>
-      <nav :class="{ 'in-match': net.active }">
+      <div v-if="net.active" class="match-bar">
+        <div id="match-score"></div>
+        <div id="match-ranking"></div>
+      </div>
+      <nav>
         <span id="chat-launch"></span>
         <button :aria-label="enabled ? 'Tắt âm thanh' : 'Bật âm thanh'" @click="toggle">
           <Volume2 v-if="enabled" /><VolumeX v-else /></button
-        ><button aria-label="Hướng dẫn" @click="open(true)">
+        ><button aria-label="Hướng dẫn" title="Hướng dẫn" @click="open(true)">
           <CircleHelp /><span>Hướng dẫn</span>
         </button>
         <button aria-label="Cài đặt" @click="open(false)"><Settings2 /></button>
@@ -255,7 +263,7 @@ function goHome() {
     <main v-else :class="{ playing: match.active || solo, online: net.active }">
       <section class="arena">
         <div v-if="match.active" class="mini">
-          {{ status }}{{ net.toss ? '' : ' · ' + match.history.length + ' nước' }}
+          {{ status }}{{ turnTimer }}{{ net.toss ? '' : ' · ' + match.history.length + ' nước' }}
         </div>
         <SoloToss v-if="solo" :mode="draft.mode" @done="begin" />
         <OnlineToss v-else-if="net.active && net.toss" />
@@ -398,7 +406,11 @@ function goHome() {
           <div class="eyebrow">
             {{ rule === 'five' ? 'CARO 5 QUÂN' : 'TỰ DO' }} · {{ match.history.length }} NƯỚC
           </div>
-          <h1 aria-live="polite">{{ status }}</h1>
+          <div id="turn-line">
+            <h1 aria-live="polite" :class="{ 'watch-turn': net.watching && turnTimer }">
+              <span :title="net.watching ? status : undefined">{{ status }}</span>{{ turnTimer }}
+            </h1>
+          </div>
           <p v-if="net.active && endReason" class="end-reason">{{ endReason }}</p>
           <p v-if="net.active" class="identity">
             {{
@@ -414,7 +426,7 @@ function goHome() {
             <span v-if="net.snap?.viewers"> · {{ net.snap.viewers }} khán giả</span>
             <span v-if="!net.game?.series"> · Vòng {{ net.round }}/{{ net.room?.limit }}</span>
           </p>
-          <SeriesScore v-if="net.active && net.game?.series" />
+          <SeriesScore v-if="net.active && net.game?.series" :mobile="mobile" />
           <button
             v-if="net.active && net.game?.result && net.liveTable >= 0"
             class="primary watch-live"
@@ -448,7 +460,7 @@ function goHome() {
                 :active="match.phase !== 'ended' && p.turn === s"
                 :won="winner === s"
               />
-              <span
+              <span :title="net.active ? net.label(s) : undefined"
                 ><b :class="s">{{ s }}</b>
                 {{
                   net.active
@@ -478,22 +490,26 @@ function goHome() {
               {{ net.duration }} giây
             </p>
             <div class="row actions">
-              <button
-                v-if="!net.watching && !net.game?.result && !net.between"
-                :disabled="!net.connected || net.pending"
-                @click="net.resign"
-              >
-                Đầu hàng
-              </button>
-              <button v-if="net.viewer" @click="net.leave"><House />Rời phòng</button>
-              <button v-if="net.watching && net.mine" @click="net.showGame()">
-                <Undo2 />Về bàn của tôi
-              </button>
-              <button class="tournament" @click="net.show = false">
-                <Trophy />{{ net.room?.finished ? 'Kết quả giải' : 'Xếp hạng' }}
-              </button>
+              <Teleport defer to="#turn-line" :disabled="mobile">
+                <button
+                  v-if="!net.watching && !net.game?.result && !net.between"
+                  :disabled="!net.connected || net.pending"
+                  @click="net.resign"
+                >
+                  Đầu hàng
+                </button>
+                <button v-if="net.viewer" @click="net.leave"><House />Rời phòng</button>
+                <button v-if="net.watching && net.mine" @click="net.showGame()">
+                  <Undo2 />Về bàn của tôi
+                </button>
+              </Teleport>
+              <Teleport to="#match-ranking" :disabled="mobile">
+                <button class="tournament" @click="net.show = false">
+                  <Trophy />{{ net.room?.finished ? 'Kết quả giải' : 'Xếp hạng' }}
+                </button>
+              </Teleport>
             </div>
-            <MatchChat :key="net.chat.channel" />
+            <MatchChat :key="net.chat.channel" :mobile="mobile" />
           </template>
           <template v-else>
             <button v-if="p.done" class="primary" @click="start">Chơi lại <RotateCcw /></button>

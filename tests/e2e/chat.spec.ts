@@ -4,12 +4,14 @@ const button = (p: Page, name: string) => p.getByRole('button', { name, exact: t
 const input = (p: Page) => p.getByLabel('Nhắn tin trong trận')
 const lines = (p: Page) => p.locator('.chat-text')
 const launch = (p: Page) => button(p, 'Chat trong trận')
-const shot = (p: Page, name: string) =>
-  p.screenshot({
+async function shot(p: Page, name: string) {
+  await p.mouse.move(0, 0)
+  await p.screenshot({
     path: 'docs/screenshots/chat-' + name + '.png',
     animations: 'disabled',
     fullPage: false,
   })
+}
 
 async function write(p: Page, text: string) {
   await input(p).fill(text)
@@ -63,6 +65,36 @@ async function concede(p: Page) {
   p.once('dialog', (d) => d.accept())
   await button(p, 'Đầu hàng').click()
 }
+
+async function checkDesktopLayout(p: Page, action: string, minLogHeight: number) {
+  await expect(p.locator('header .series')).toBeVisible()
+  await expect(p.locator('header').getByRole('button', { name: 'Xếp hạng' })).toBeVisible()
+  await expect(p.locator('#turn-line').getByRole('button', { name: action })).toBeVisible()
+  await expect(lines(p).last()).toBeInViewport({ ratio: 0.95 })
+  await expect(button(p, 'Gửi tin nhắn')).toBeInViewport({ ratio: 1 })
+  const layout = await p.evaluate(() => {
+    const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+    const mid = (s: string) => box(s).left + box(s).width / 2
+    const header = ['.brand', '.series', 'header .tournament', 'nav'].map(box)
+    return {
+      overlaps: header.some((r, i) => i > 0 && r.left < header[i - 1]!.right),
+      scoreOffset: Math.abs(mid('.series') - mid('.viewport')),
+      rankOffset: Math.abs(mid('header .tournament') - mid('aside')),
+      actionGap: box('#turn-line button').left - box('aside h1').right,
+      chatHeight: box('.chat-log').height,
+      overflow: document.documentElement.scrollWidth - innerWidth,
+    }
+  })
+  expect(layout.overlaps).toBe(false)
+  expect(layout.overflow).toBe(0)
+  expect(layout.actionGap).toBeGreaterThan(0)
+  expect(layout.chatHeight).toBeGreaterThanOrEqual(minLogHeight)
+  if (p.viewportSize()!.width >= 1200) {
+    expect(layout.scoreOffset).toBeLessThan(1)
+    expect(layout.rankOffset).toBeLessThan(1)
+  }
+}
+
 test('both players and a spectator chat through a BO3 without touching moves or leaking into the rematch', async ({
   browser,
 }) => {
@@ -119,10 +151,33 @@ test('both players and a spectator chat through a BO3 without touching moves or 
     await expect(lines(a)).toHaveCount(7)
     await openChat(b)
     await expect(lines(b)).toHaveCount(7)
+    await a.setViewportSize({ width: 1755, height: 954 })
+    await checkDesktopLayout(a, 'Đầu hàng', 320)
+    await checkDesktopLayout(viewer, 'Rời phòng', 245)
     await shot(a, 'player')
     await shot(b, 'mobile')
     await shot(viewer, 'viewer')
     await expect(button(viewer, 'Đầu hàng')).toHaveCount(0)
+    await input(a).fill('Tin nháp đang gõ')
+    for (const width of [1600, 1200, 1024, 761]) {
+      await a.setViewportSize({ width, height: 768 })
+      await checkDesktopLayout(a, 'Đầu hàng', 220)
+    }
+    await a.getByRole('log').evaluate((log) => (log.scrollTop = 0))
+    await expect(lines(a).first()).toBeInViewport({ ratio: 0.95 })
+    await a.setViewportSize({ width: 1280, height: 720 })
+    await expect(lines(a).first()).toBeInViewport({ ratio: 0.95 })
+    await expect(lines(a).last()).not.toBeInViewport()
+    await a.setViewportSize({ width: 760, height: 844 })
+    await expect(a.locator('aside .series')).toBeVisible()
+    await expect(a.locator('.actions')).toContainText('Đầu hàng')
+    await expect(a.locator('.actions')).toContainText('Xếp hạng')
+    await expect(launch(a)).toHaveAttribute('aria-expanded', 'false')
+    await a.setViewportSize({ width: 1440, height: 900 })
+    await checkDesktopLayout(a, 'Đầu hàng', 280)
+    await expect(input(a)).toHaveValue('Tin nháp đang gõ')
+    await input(a).clear()
+    await expect(lines(a)).toHaveCount(7)
     for (const width of [320, 360, 390]) {
       await b.setViewportSize({ width, height: 740 })
       await expect(button(b, 'Gửi tin nhắn')).toBeInViewport()

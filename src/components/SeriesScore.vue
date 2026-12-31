@@ -3,6 +3,7 @@ import { computed, ref, watchPostEffect } from 'vue'
 import { Eye, Trophy } from '@lucide/vue'
 import { useOnline } from '../stores/online'
 import { seat } from '../game/swiss'
+defineProps<{ mobile: boolean }>()
 const net = useOnline()
 const series = computed(() => net.game!.series!)
 const choices = ref<HTMLElement>()
@@ -19,60 +20,62 @@ const players = computed(() => {
 })
 </script>
 <template>
-  <section class="series" aria-label="Tỉ số trận đấu">
-    <div class="series-head">
-      <span :class="{ gold: net.final }"
-        ><Trophy v-if="net.final" />{{
-          net.final ? 'Chung kết' : 'Vòng ' + net.round + '/' + net.room?.limit
-        }}
-        · BO{{ series.bestOf }}</span
-      >
-      <span>Ván {{ series.game }}</span>
-    </div>
-    <div class="score" aria-live="polite">
-      <div v-for="p in players" :key="p.id" class="competitor">
-        <div class="name">
-          <b
-            ><span v-if="!net.toss || net.toss.until" :class="p.side">{{ p.side }} </span
-            >{{ p.name }}</b
-          >
-          <div class="pips" aria-hidden="true">
-            <i v-for="i in (series.bestOf + 1) / 2" :key="i" :class="{ filled: i <= p.wins }" />
-          </div>
-        </div>
-        <strong>{{ p.wins }}</strong>
+  <Teleport to="#match-score" :disabled="mobile">
+    <section class="series" aria-label="Tỉ số trận đấu">
+      <div class="series-head">
+        <span :class="{ gold: net.final }"
+          ><Trophy v-if="net.final" />{{
+            net.final ? 'Chung kết' : 'Vòng ' + net.round + '/' + net.room?.limit
+          }}
+          · BO{{ series.bestOf }}</span
+        >
+        <span>Ván {{ series.game }}</span>
       </div>
-    </div>
-    <div v-if="net.between" class="choice" role="status">
-      <template v-if="net.choosing === net.me">
-        <p>
-          Bạn chọn lượt cho ván {{ series.game + 1 }}. Sau {{ net.duration }} giây, bạn sẽ đi trước.
-        </p>
-        <div ref="choices" class="row">
-          <button
-            aria-label="Đi trước"
-            class="on"
-            :disabled="!net.connected || net.pending"
-            @click="net.choose('X')"
-          >
-            <b class="X">X</b>Đi trước
-          </button>
-          <button
-            aria-label="Đi sau"
-            :disabled="!net.connected || net.pending"
-            @click="net.choose('O')"
-          >
-            <b class="O">O</b>Đi sau
-          </button>
+      <div class="score" aria-live="polite">
+        <div v-for="p in players" :key="p.id" class="competitor">
+          <div class="name">
+            <b :title="p.name"
+              ><span v-if="!net.toss || net.toss.until" :class="p.side">{{ p.side }} </span
+              >{{ p.name }}</b
+            >
+            <div class="pips" aria-hidden="true">
+              <i v-for="i in (series.bestOf + 1) / 2" :key="i" :class="{ filled: i <= p.wins }" />
+            </div>
+          </div>
+          <strong>{{ p.wins }}</strong>
         </div>
-      </template>
-      <p v-else-if="net.choosing">
-        Chờ {{ net.player(net.choosing) }} chọn lượt cho ván {{ series.game + 1 }} ·
-        {{ net.duration }}s
+      </div>
+    </section>
+  </Teleport>
+  <div v-if="net.between" class="choice" role="status">
+    <template v-if="net.choosing === net.me">
+      <p>
+        Bạn chọn lượt cho ván {{ series.game + 1 }}. Sau {{ net.duration }} giây, bạn sẽ đi trước.
       </p>
-      <p v-else>Hòa, giữ nguyên tỉ số. Đổi bên sau {{ net.duration }} giây.</p>
-    </div>
-  </section>
+      <div ref="choices" class="row">
+        <button
+          aria-label="Đi trước"
+          class="on"
+          :disabled="!net.connected || net.pending"
+          @click="net.choose('X')"
+        >
+          <b class="X">X</b>Đi trước
+        </button>
+        <button
+          aria-label="Đi sau"
+          :disabled="!net.connected || net.pending"
+          @click="net.choose('O')"
+        >
+          <b class="O">O</b>Đi sau
+        </button>
+      </div>
+    </template>
+    <p v-else-if="net.choosing">
+      Chờ {{ net.player(net.choosing) }} chọn lượt cho ván {{ series.game + 1 }} ·
+      {{ net.duration }}s
+    </p>
+    <p v-else>Hòa, giữ nguyên tỉ số. Đổi bên sau {{ net.duration }} giây.</p>
+  </div>
   <label v-if="net.watching && net.games.length > 1" class="switch">
     <Eye />
     <select
@@ -88,9 +91,10 @@ const players = computed(() => {
   </label>
 </template>
 <style scoped>
-.series {
-  padding: 12px 14px;
-  margin: 12px 0;
+.series,
+.choice {
+  padding: 10px 14px;
+  margin: 4px 0 12px;
   border-radius: 14px;
   background: #0a172b;
   border: 1px solid var(--line);
@@ -167,13 +171,9 @@ const players = computed(() => {
 .pips .filled {
   background: #ffcf70;
 }
-.choice {
-  border-top: 1px solid var(--line);
-  margin-top: 10px;
-}
 .choice p {
   color: #eef7ff;
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -194,8 +194,24 @@ const players = computed(() => {
   font: inherit;
   font-size: 13px;
 }
-@media (max-width: 760px) {
+@media (width > 760px) {
   .series {
+    margin: 0;
+    padding: 6px 16px;
+  }
+  .score {
+    margin-top: 3px;
+  }
+  .name b {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 760px) {
+  .series,
+  .choice {
     padding: 8px 12px;
     margin: 6px 0;
   }

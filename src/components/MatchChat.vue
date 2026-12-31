@@ -4,13 +4,12 @@ import { ArrowDown, ChevronDown, ChevronUp, Eye, MessageCircle, Send, Swords, X 
 import { cleanText, messageLimit } from '../game/chat'
 import { useOnline } from '../stores/online'
 
+const { mobile } = defineProps<{ mobile: boolean }>()
 const net = useOnline()
 const chat = net.chat
 const emoji = ['👍', '👏', '🔥', '😄', '😮', '❤️']
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' })
-const narrow = matchMedia('(max-width: 760px)')
-const mobile = ref(narrow.matches)
-const open = ref(!mobile.value && innerHeight >= 720)
+const open = ref(!mobile && innerHeight >= 720)
 const unread = ref(0)
 const log = ref<HTMLElement>()
 const panel = ref<HTMLElement>()
@@ -33,7 +32,7 @@ function scrolled() {
 function toggle() {
   open.value = !open.value
   if (open.value) nextTick(bottom)
-  else if (mobile.value) launch.value?.focus({ preventScroll: true })
+  else if (mobile) launch.value?.focus({ preventScroll: true })
 }
 watch(
   () => chat.lines,
@@ -50,18 +49,21 @@ watch(
 watch(
   () => net.between,
   (between) => {
-    if (mobile.value && between && net.choosing === net.me && open.value) toggle()
+    if (mobile && between && net.choosing === net.me && open.value) toggle()
+  },
+)
+watch(
+  () => mobile,
+  () => {
+    open.value = !mobile
+    resize()
+    if (open.value) nextTick(bottom)
   },
 )
 function resize() {
-  if (narrow.matches !== mobile.value) {
-    mobile.value = narrow.matches
-    open.value = !mobile.value
-    if (open.value) nextTick(bottom)
-  }
   // Mobile keyboards can shrink the visual viewport without resizing the page.
   const v = window.visualViewport
-  if (v && mobile.value) {
+  if (v && mobile) {
     panel.value?.style.setProperty(
       '--keyboard',
       Math.max(0, innerHeight - v.height - v.offsetTop) + 'px',
@@ -70,19 +72,25 @@ function resize() {
   }
 }
 function outside(e: PointerEvent) {
-  if (!mobile.value || !open.value || !(e.target instanceof Node)) return
+  if (!mobile || !open.value || !(e.target instanceof Node)) return
   if (!panel.value?.contains(e.target) && !launch.value?.contains(e.target)) open.value = false
 }
+// The log also changes height when a turn chooser or a table switcher appears.
+const logSize = new ResizeObserver(() => {
+  if (!open.value) return
+  if (pinned.value) bottom()
+  else scrolled()
+})
 onMounted(() => {
   resize()
   if (open.value) nextTick(bottom)
-  narrow.addEventListener('change', resize)
+  if (log.value) logSize.observe(log.value)
   window.visualViewport?.addEventListener('resize', resize)
   window.visualViewport?.addEventListener('scroll', resize)
   document.addEventListener('pointerdown', outside)
 })
 onBeforeUnmount(() => {
-  narrow.removeEventListener('change', resize)
+  logSize.disconnect()
   window.visualViewport?.removeEventListener('resize', resize)
   window.visualViewport?.removeEventListener('scroll', resize)
   document.removeEventListener('pointerdown', outside)
@@ -107,6 +115,7 @@ onBeforeUnmount(() => {
     ref="panel"
     v-show="!mobile || open"
     class="match-chat"
+    :class="{ expanded: open }"
     :aria-label="title"
     @keydown.esc.stop="open && toggle()"
   >
@@ -131,6 +140,7 @@ onBeforeUnmount(() => {
       <div
         ref="log"
         class="chat-log"
+        :class="{ pinned }"
         role="log"
         aria-label="Tin nhắn trong trận"
         tabindex="0"
@@ -250,7 +260,6 @@ onBeforeUnmount(() => {
   position: relative;
 }
 .chat-log {
-  height: clamp(110px, 16svh, 172px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -259,6 +268,10 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: #09162b;
   border: 1px solid #293d59;
+}
+/* Let the log follow its bottom edge instead of the browser's scroll anchor. */
+.chat-log.pinned {
+  overflow-anchor: none;
 }
 .empty {
   text-align: center;
@@ -402,6 +415,18 @@ form button:hover:not(:disabled) {
   position: absolute;
   right: -5px;
   top: -6px;
+}
+@media (width > 760px) {
+  .match-chat.expanded,
+  #table-chat {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+  .chat-log {
+    height: 110px;
+    flex-grow: 1;
+  }
 }
 @media (max-width: 760px) {
   .match-chat {

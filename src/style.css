@@ -131,33 +131,78 @@ nav button {
 #chat-launch {
   display: contents;
 }
+.match-bar {
+  display: none;
+}
 @media (max-width: 760px) {
-  nav.in-match {
+  .in-match nav {
     gap: 6px;
   }
-  nav.in-match button {
+  .in-match nav button {
     padding: 0 9px;
   }
 }
 @media (max-width: 370px) {
-  nav.in-match {
+  .in-match nav {
     gap: 4px;
   }
-  nav.in-match button {
+  .in-match nav button {
     padding: 0 7px;
   }
 }
-@media (min-width: 761px) {
+@media (width > 760px) {
+  header.in-match {
+    position: relative;
+    padding-inline: 2%;
+  }
+  .match-bar {
+    display: contents;
+  }
+  #match-score {
+    min-width: 0;
+    flex: 0 1 460px;
+  }
+  #match-ranking button {
+    min-height: 42px;
+    min-width: 150px;
+    white-space: nowrap;
+  }
   .online aside {
     min-width: 0;
     padding: 18px 21px;
+  }
+  .online aside:has(.match-chat.expanded) {
+    display: flex;
+    flex-direction: column;
+    min-height: min(80svh, 960px);
+  }
+  .online #turn-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #turn-line button {
+    font-size: 13px;
+    min-height: 36px;
+    padding: 0 12px;
+    white-space: nowrap;
   }
   .online aside h1 {
     margin: 6px 0;
     font-size: 25px;
   }
+  .watch-turn {
+    display: flex;
+    min-width: 0;
+    white-space: pre;
+  }
+  .watch-turn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .online aside .identity {
-    margin: 8px 0;
+    margin: 2px 0 12px;
   }
   .online .players .buddy {
     width: clamp(65px, 10svh, 100px);
@@ -166,11 +211,43 @@ nav button {
     padding: 7px 2px;
     gap: 3px;
   }
+  .online .players {
+    align-items: stretch;
+  }
+  .online .players div span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
   .online .actions {
-    margin-top: 10px;
+    display: contents;
   }
 }
-@media (min-width: 761px) and (max-height: 820px) {
+@media (760px < width < 1600px) {
+  .in-match nav button {
+    padding-inline: 10px;
+  }
+  .in-match nav button span {
+    display: none;
+  }
+}
+@media (760px < width <= 920px) {
+  .in-match .brand {
+    font-size: 22px;
+  }
+  #match-ranking button {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+  .online aside h1 {
+    font-size: 21px;
+  }
+  #turn-line button svg {
+    display: none;
+  }
+}
+@media (width > 760px) and (max-height: 820px) {
   .online .players div {
     display: grid;
     grid-template-columns: 41% 1fr;
@@ -190,14 +267,34 @@ nav button {
     padding: 4px 0;
   }
 }
-main {
+/* Use the board and side panel columns to centre their controls in the header. */
+main,
+.match-bar {
   max-width: 1420px;
   margin: auto;
-  min-height: calc(100svh - 84px);
-  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
   align-items: center;
   gap: 3vw;
+}
+@media (min-width: 1200px) {
+  .match-bar {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    padding-inline: 5%;
+    justify-items: center;
+    pointer-events: none;
+  }
+  .match-bar > div {
+    pointer-events: auto;
+  }
+  #match-score {
+    width: min(460px, 100% - 272px);
+  }
+}
+main {
+  min-height: calc(100svh - 84px);
+  display: grid;
   padding: 24px 5%;
 }
 .arena {
