@@ -117,9 +117,9 @@ Playwright tự phục vụ `dist/` trên 127.0.0.1 cổng 4183. Cần để tr�
 | `src/ai` | Xếp nước, tìm kiếm, giao thức Web Worker |
 | `tests` | Vitest, Playwright và thế cờ đủ 225 nước |
 
-Máy xét thắng ngay và chặn nguy cơ tức thời theo luật hiện tại trước khi giới hạn ứng viên gần quân. Dễ chọn có trọng số trong nhóm tốt, Vừa tìm nông, Khó dùng negamax với alpha–beta và tăng dần độ sâu. Ngân sách lần lượt là 200, 600 và 1.500 ms. Nếu worker lỗi hoặc chờ khoảng 2 giây, ứng dụng dùng ô giữa nếu trống hoặc ô trống đầu tiên. Đây là dự phòng hợp lệ, có thể bỏ sót chiến thuật. Máy không bảo đảm thắng và có thể không chặn hết nhiều đe dọa độc lập.
+Máy xét thắng ngay và chặn nguy cơ tức thời theo luật hiện tại trước khi giới hạn ứng viên gần quân. Dễ chọn có trọng số trong nhóm tốt. Vừa và Khó dùng chung `src/ai/solver.ts`: mỗi ô trống biết quân đặt vào đó tạo thế gì theo từng hướng (hai, ba, bốn, có khoảng trống hay bị chặn), rồi tìm bằng negamax với alpha–beta. Vừa nhìn trước hai nước, luôn đỡ đe dọa trực tiếp nhưng cố ý đánh giá sai nhẹ các thế yên tĩnh. Khó tăng dần độ sâu đến hết giờ và tìm chuỗi bốn liên tiếp dẫn tới thắng. Ngân sách lần lượt là 200, 600 và 1.500 ms, Vừa thường chỉ cần vài mili giây. Nếu worker lỗi hoặc chờ khoảng 2 giây, ứng dụng dùng ô giữa nếu trống hoặc ô trống đầu tiên. Đây là dự phòng hợp lệ, có thể bỏ sót chiến thuật. Máy không bảo đảm thắng và có thể không chặn hết nhiều đe dọa độc lập.
 
-Trong phòng online, máy chủ tính nước cho máy (`src/ai/quick.ts`, `src/game/bots.ts`) và chỉ có vài mili giây, nên giới hạn bằng số bước thay cho thời gian. Dễ giống khi chơi đơn, Vừa chọn ô có điểm cao, Khó tìm thêm chuỗi bốn liên tiếp dẫn tới thắng cho mình và cho đối thủ. Khó online yếu hơn Khó khi chơi đơn. Nếu mọi bàn đang chơi chỉ còn máy, máy chủ có thể gộp vài nước vào một lần cập nhật sau 8 nước mở màn.
+Trong phòng online, máy chủ tính nước cho máy (`src/ai/quick.ts`, `src/game/bots.ts`) và chỉ có vài mili giây, nên giới hạn bằng số bước thay cho thời gian. Ba mức dùng cùng cách tính như khi chơi đơn, chỉ khác giới hạn này, nên Khó online yếu hơn Khó khi chơi đơn. Nếu mọi bàn đang chơi chỉ còn máy, máy chủ có thể gộp vài nước vào một lần cập nhật sau 8 nước mở màn.
 
 ## Vận hành máy chủ riêng
 

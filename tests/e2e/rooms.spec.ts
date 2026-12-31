@@ -107,7 +107,8 @@ test('a person plays a tournament against bots', async ({ browser }) => {
   for (let turn = 0; turn < 2; turn++) {
     await expect(p.locator('h1')).toContainText('Lượt bạn', { timeout: 10000 })
     const before = await p.locator('.flat button', { hasText: /[XO]/ }).count()
-    await p.locator('.flat button').nth(turn).click()
+    // The bot may have taken the next cell, so look for a free one.
+    await p.locator('.flat button[aria-disabled="false"]').first().click()
     await expect(p.locator('.flat button', { hasText: /[XO]/ })).toHaveCount(before + 2)
   }
   await expect(p.locator('.players')).not.toContainText('Mất mạng')

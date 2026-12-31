@@ -1,5 +1,23 @@
 # Kiểm chứng Caro 3D V1
 
+## Nâng cấp máy Vừa và Khó · 31/12/2026
+
+Vừa và Khó dùng bộ tìm nước mới `src/ai/solver.ts`, cả khi chơi đơn và trong phòng online. Dễ giữ nguyên. Cho bản mới đấu với bản cũ (d1c6afc) trên máy phát triển. Mỗi thế mở màn có 4 quân đặt sẵn, đánh hai lần để đổi bên, nửa số ván theo mỗi luật.
+
+| Cặp đấu | Thời gian mỗi nước | Thắng – thua – hòa |
+| --- | --- | ---: |
+| Khó mới – Khó cũ | 1.500 ms | 23 – 1 – 0 |
+| Vừa mới – Khó cũ | Vừa vài ms, Khó cũ 1.500 ms | 14 – 10 – 0 |
+| Khó mới – Vừa mới | 1.500 ms | 23 – 1 – 0 |
+| Vừa mới – Dễ | vài ms | 75 – 5 – 0 |
+| Vừa cũ – Dễ (mốc so sánh) | rút còn 120 ms | 17 – 43 – 0 |
+| Khó online mới – Khó online cũ | giới hạn của máy chủ | 122 – 35 – 3 |
+| Khó online mới – Vừa online mới | giới hạn của máy chủ | 88 – 11 – 1 |
+
+- Trên 3.000 thế cờ ngẫu nhiên, máy không đi vào ô có quân, không bỏ lỡ nước thắng ngay và không bỏ sót ô chặn duy nhất.
+- Phòng một người với 15 máy Khó, đo trên máy phát triển: một lượt tính cho mọi bàn mất trung bình 2,4 ms, 99% dưới 6 ms (bản cũ 2,8 ms và 7,2 ms). Vài lượt đầu sau khi khởi động có thể lên khoảng 11–18 ms (bản cũ 7–14 ms). Chưa đo trên Cloudflare.
+- Số ván ở thời gian thật còn ít, nên tỉ số cho thấy bên nào mạnh hơn chứ không phải tỉ lệ thắng chính xác. Chưa đo với người chơi và chưa thử trên điện thoại thật.
+
 ## Sáu câu thoại trong chat · 31/12/2026
 
 Đã kiểm tra [Caro 3D trên GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) với [mã nguồn 81582a6](https://github.com/truongvukt2000/onlinecaro/commit/81582a6), [bản phát hành fc2078d](https://github.com/truongvukt2000/onlinecaro/commit/fc2078d) và Worker `12521181`. Cả 30 tệp công khai trả về HTTP 200 và trùng từng byte với bản build và nhánh gh-pages. Sáu MP3 có tổng dung lượng 105.006 byte.

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { think } from '../../src/ai/quick'
 import { advance, nextBot } from '../../src/game/bots'
-import { empty, play, type Level } from '../../src/game/engine'
+import { empty, play, wins, type Level } from '../../src/game/engine'
 import { addBot, dropPlayer, listing, present, startTournament } from '../../src/game/lobby'
 import { act, seat, view, type Room } from '../../src/game/swiss'
 
@@ -62,9 +62,17 @@ test('the hard bot sees a win by fours', () => {
   expect(p.board.filter(Boolean)).toHaveLength(12)
   expect(p.turn).toBe('X')
   expect(think({ ...p, level: 'hard', rule: 'five' }, 100)).toBe(48)
-  // The other side has to take one of the cells that the win needs.
-  const i = think({ ...p, turn: 'O', level: 'hard', rule: 'five' }, 100)
-  expect([48, 49, 44, 63]).toContain(i)
+  // The other side has to take one of the cells that the win needs. It may make fours of its
+  // own first, as long as X can only answer them.
+  p = { ...p, turn: 'O' }
+  for (;;) {
+    const i = think({ ...p, level: 'hard', rule: 'five' }, 100)
+    if ([48, 49, 44, 63].includes(i)) break
+    p = play(p, { side: 'O', i }, 'five')
+    const answer = p.board.findIndex((s, j) => !s && wins(p.board, j, 'O', 'five').length)
+    expect(answer).toBeGreaterThanOrEqual(0)
+    p = play(p, { side: 'X', i: answer }, 'five')
+  }
 })
 test('bots take seats with names of their own, and never the seat of the host', () => {
   const room = lobby('Minh', 'Máy dễ')

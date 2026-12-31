@@ -8,6 +8,7 @@ import {
   type Level,
   type Rule,
 } from '../game/engine.ts'
+import { solve } from './solver.ts'
 export type Task = { board: Board; turn: Side; rule: Rule; level: Level }
 export type Id = { gameId: number; revision: number; requestId: number }
 export type Request = Task & Id
@@ -64,69 +65,34 @@ export function rank(
   check()
   return (blocks.length ? blocks : moves).sort((a, b) => b.score - a.score).slice(0, 10)
 }
+// How the two stronger levels think. Medium answers every direct threat, but it looks only two
+// moves ahead and misjudges quiet positions. Hard searches as deep as it is given time for.
+export const plans = {
+  medium: { depth: 2, width: 8, fours: 0, rush: 1, nodes: Infinity, noise: 160 },
+  hard: { depth: 30, width: 14, fours: 5, rush: 14, nodes: Infinity, noise: 3 },
+}
 export function choose(
   { board, turn, rule, level }: Task,
   rng = Math.random,
   now = () => performance.now(),
 ) {
-  const b = board.slice()
-  if (!b.some(Boolean)) return 112
+  if (!board.some(Boolean)) return 112
   const deadline = now() + budget[level],
     timeout = Symbol()
-  function check() {
-    if (now() >= deadline) throw timeout
-  }
-  let best = b.indexOf(null)
-  function search(side: Side, depth: number, alpha: number, beta: number, ply: number): number {
-    check()
-    const moves = rank(b, side, rule, check)
-    if (!moves.length) return 0
-    if (moves[0].score === mate) return mate - ply
-    if (!depth) return moves[0].score
-    let value = -Infinity
-    for (const m of moves) {
-      b[m.i] = side
-      const v = -search(other(side), depth - 1, -beta, -alpha, ply + 1)
-      b[m.i] = null
-      value = Math.max(value, v)
-      alpha = Math.max(alpha, v)
-      if (alpha >= beta) break
-    }
-    return value
-  }
+  if (level !== 'easy')
+    return solve(board, turn, rule, { ...plans[level], late: () => now() >= deadline }, rng)
+  let best = board.indexOf(null)
   try {
-    const moves = rank(b, turn, rule, check, (i) => (best = i))
+    const check = () => {
+      if (now() >= deadline) throw timeout
+    }
+    const moves = rank(board, turn, rule, check, (i) => (best = i))
     if (!moves.length) return best
     best = moves[0].i
     if (moves.length === 1) return best
-    if (level === 'easy') {
-      const pool = moves.slice(0, 5)
-      let pick = rng() * pool.reduce((n, m) => n + m.score, 0)
-      for (const m of pool) if ((pick -= m.score) <= 0) return m.i
-      return best
-    }
-    for (let depth = 1; depth <= (level === 'medium' ? 2 : 8); depth++) {
-      let high = -Infinity,
-        candidate = best
-      for (const m of moves) {
-        check()
-        b[m.i] = turn
-        const score = -search(other(turn), depth - 1, -Infinity, -high, 1)
-        b[m.i] = null
-        if (score > high) {
-          candidate = m.i
-          high = score
-        }
-      }
-      best = candidate
-      if (Math.abs(high) > mate / 2) break
-      moves.unshift(
-        ...moves.splice(
-          moves.findIndex((m) => m.i === best),
-          1,
-        ),
-      )
-    }
+    const pool = moves.slice(0, 5)
+    let pick = rng() * pool.reduce((n, m) => n + m.score, 0)
+    for (const m of pool) if ((pick -= m.score) <= 0) return m.i
   } catch (e) {
     if (e !== timeout) throw e
   }
