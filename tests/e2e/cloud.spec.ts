@@ -118,6 +118,24 @@ test('match chat sends only to subscribers and spectators cannot impersonate, pl
     for (const p of [a, b, watch])
       expect(await join(p, first)).toMatchObject({ kind: 'history', lines: [] })
     expect(await join(c, second)).toMatchObject({ kind: 'history', lines: [] })
+    a.act({ type: 'chat', channel: first, voice: 'nhanh-cai-tay-len' })
+    for (const p of [a, b, watch]) {
+      expect((await p.next('chat')).event).toMatchObject({
+        kind: 'line',
+        channel: first,
+        line: {
+          voice: 'nhanh-cai-tay-len',
+          text: 'Nhanh cái tay lên!',
+          author: games[0]!.X,
+          seq: 1,
+        },
+      })
+    }
+    a.act({ type: 'chat', channel: first, voice: 'ga-vai' })
+    expect((await a.next('chat')).event).toMatchObject({
+      kind: 'error',
+      message: expect.stringContaining('3 giây'),
+    })
     watch.act({
       type: 'chat',
       channel: first,
@@ -135,7 +153,7 @@ test('match chat sends only to subscribers and spectators cannot impersonate, pl
           text: 'Chúc may mắn!',
           role: 'viewer',
           name: expect.stringMatching(/^Khán giả /),
-          seq: 1,
+          seq: 2,
         },
       })
       expect(JSON.stringify(event)).not.toContain(owner.ticket.token)

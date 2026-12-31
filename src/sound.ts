@@ -1,5 +1,6 @@
 import { ref, watch } from 'vue'
 import type { useGame } from './stores/game'
+import { useChatVoices } from './chatVoices'
 
 export function useSound(game: Pick<ReturnType<typeof useGame>, 'history' | 'position'>) {
   const enabled = ref(true)
@@ -45,5 +46,6 @@ export function useSound(game: Pick<ReturnType<typeof useGame>, 'history' | 'pos
       }
     },
   )
-  return { enabled, unlock, toggle }
+  const voices = useChatVoices(enabled, () => audio)
+  return { enabled, unlock, toggle, voices }
 }

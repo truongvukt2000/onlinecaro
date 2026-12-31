@@ -217,6 +217,136 @@ test('both players and a spectator chat through a BO3 without touching moves or 
   }
 })
 
+// Observe the browser's real decoded samples. Board oscillators are a separate sound path.
+type VoiceWindow = Window & { clips?: number[] }
+function observeVoicePlayback() {
+  const start = AudioBufferSourceNode.prototype.start
+  const clips: number[] = []
+  ;(window as VoiceWindow).clips = clips
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    start.apply(this, args)
+    const buffer = this.buffer
+    if (
+      buffer &&
+      this.context.state === 'running' &&
+      buffer.getChannelData(0).some((n) => Math.abs(n) > 0.02)
+    )
+      clips.push(Math.round(buffer.duration * 1000))
+  }
+}
+const heard = (p: Page) => p.evaluate(() => (window as VoiceWindow).clips ?? [])
+const picker = (p: Page) => button(p, 'Chọn câu thoại')
+const submitVoice = (p: Page) => button(p, 'Gửi câu thoại')
+
+test('six Vietnamese voices preview privately, play once per table and respect both sound switches', async ({
+  browser,
+}) => {
+  test.setTimeout(95000)
+  const all: Page[] = [],
+    errors: string[] = []
+  try {
+    const viewer = await create(browser, all, 2, errors)
+    const [a, b] = all
+    await button(a, 'Búa').click()
+    await button(b, 'Kéo').click()
+    for (const p of all) {
+      await p.addInitScript(observeVoicePlayback)
+      await p.evaluate(observeVoicePlayback)
+      await expect(p.locator('.toss')).toHaveCount(0, { timeout: 8000 })
+      await button(p, '2D').click()
+    }
+    await openChat(a)
+    await openChat(viewer)
+    await input(a).fill('Chờ xíu nhé')
+    await picker(a).click()
+    await expect(submitVoice(a)).toBeDisabled()
+    const choices = a.locator('#voice-picker .phrase')
+    await expect(choices).toHaveCount(6)
+    for (let i = 0; i < 6; i++) {
+      await choices.nth(i).click()
+      await expect.poll(() => heard(a)).toHaveLength(i + 1)
+    }
+    const clips = await heard(a)
+    expect(new Set(clips).size).toBe(6)
+    expect(clips.every((ms) => ms > 500 && ms < 2500)).toBe(true)
+    expect(await heard(b)).toEqual([])
+    expect(await heard(viewer)).toEqual([])
+    await expect(lines(viewer)).toHaveCount(0)
+    await shot(a, 'voice-picker')
+    await submitVoice(a).click()
+    await expect(input(a)).toHaveValue('Chờ xíu nhé')
+    await expect.poll(() => heard(a)).toEqual([...clips, clips[5]])
+    await picker(a).click()
+    await choices.first().click()
+    await expect(submitVoice(a)).toBeDisabled()
+    await choices.first().press('Escape')
+    await expect(picker(a)).toBeFocused()
+    await expect(launch(b).locator('.badge')).toHaveText('1')
+    for (const p of [viewer, b]) {
+      await expect.poll(() => heard(p)).toEqual([clips[5]])
+      await expect(lines(p)).toHaveText(['Thua đi cưng'])
+    }
+    await button(viewer, 'Nghe lại Thua đi cưng').click()
+    await expect.poll(() => heard(viewer)).toHaveLength(2)
+    expect(await heard(b)).toHaveLength(1)
+    await picker(viewer).click()
+    await button(viewer, 'Tắt giọng chat').click()
+    await button(viewer, 'Đóng bảng câu thoại').click()
+    await button(a, 'Tắt âm thanh').click()
+    const beforeMute = await heard(a)
+    await openChat(b)
+    await input(b).fill('Tin nhắn riêng của mình')
+    await picker(b).tap()
+    await button(b, 'Nhanh cái tay lên!').tap()
+    await expect.poll(() => heard(b)).toEqual([clips[5], clips[1]])
+    await shot(b, 'voice-mobile')
+    for (const width of [320, 360, 390]) {
+      await b.setViewportSize({ width, height: 740 })
+      await expect(submitVoice(b)).toBeInViewport({ ratio: 1 })
+      expect(await b.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+    await submitVoice(b).tap()
+    await expect(input(b)).toHaveValue('Tin nhắn riêng của mình')
+    await expect.poll(() => heard(b)).toEqual([clips[5], clips[1], clips[1]])
+    for (const p of [viewer, a]) {
+      await expect(lines(p).last()).toHaveText('Nhanh cái tay lên!')
+      await expect(button(p, 'Nghe lại Nhanh cái tay lên!')).toBeDisabled()
+    }
+    expect(await heard(a)).toEqual(beforeMute)
+    expect(await heard(viewer)).toHaveLength(2)
+    await button(a, 'Bật âm thanh').click()
+    await button(b, 'Đóng chat').tap()
+    await viewer.reload()
+    await openChat(viewer)
+    await expect(lines(viewer)).toHaveCount(2)
+    await picker(viewer).click()
+    await button(viewer, 'Bật giọng chat').click()
+    await button(viewer, 'Lêu lêu').click()
+    await expect.poll(() => heard(viewer)).toEqual([clips[2]])
+    await submitVoice(viewer).click()
+    await expect(a.locator('.chat-line .viewer')).toHaveCount(1)
+    await expect.poll(() => heard(a)).toEqual([...beforeMute, clips[2]])
+    await expect.poll(() => heard(viewer)).toEqual([clips[2], clips[2]])
+    await expect.poll(() => heard(b)).toEqual([clips[5], clips[1], clips[1], clips[2]])
+    await write(a, 'Gà vãi!')
+    await expect(lines(b)).toHaveCount(4)
+    await expect(b.locator('.voice-line')).toHaveCount(3)
+    await expect(a.locator('.eyebrow')).toContainText('0 NƯỚC')
+    await a.locator('.flat button').nth(112).click()
+    await expect(viewer.locator('aside .eyebrow')).toContainText('1 NƯỚC')
+    expect(await heard(b)).toHaveLength(4)
+    await shot(viewer, 'voice-table')
+    await b.reload()
+    await openChat(b)
+    await expect(b.locator('.voice-line')).toHaveCount(3)
+    await button(b, 'Nghe lại Lêu lêu').tap()
+    await expect.poll(() => heard(b)).toEqual([clips[2]])
+    expect(errors).toEqual([])
+  } finally {
+    await Promise.all(all.map((p) => p.context().close()))
+  }
+})
+
 test('tables have separate chat for spectators, waiting players and byes, and the final starts fresh', async ({
   browser,
 }) => {
@@ -276,10 +406,26 @@ test('tables have separate chat for spectators, waiting players and byes, and th
     await write(a, 'Vừa đánh xong, mình xem với!')
     await expect(lines(y)).toHaveCount(4)
     await expect(lines(b)).toHaveText(['Chào bàn một!'])
+    // A finished seat and a player on table 2 send at the same time. All
+    // listeners on that table should hear both clips, nobody on table 1 should.
+    for (const p of [b, y, viewer, idle!]) await p.evaluate(observeVoicePlayback)
+    await Promise.all([picker(a).click(), picker(x).click()])
+    await button(a, 'Suy nghĩ lâu thế!').click()
+    await button(x, 'Chết mày nè').click()
+    await Promise.all([submitVoice(a).click(), submitVoice(x).click()])
+    await expect(viewer.locator('.voice-line')).toHaveCount(2)
+    for (const p of [y, viewer, idle!]) {
+      await expect.poll(() => heard(p)).toHaveLength(2)
+      expect(new Set(await heard(p)).size).toBe(2)
+    }
+    expect(await heard(b)).toEqual([])
     await button(a, 'Về bàn của tôi').click()
     await expect(lines(a)).toHaveText(['Chào bàn một!'])
     await viewer.getByLabel('Chọn bàn để xem').selectOption('0')
     await expect(lines(viewer)).toHaveText(['Chào bàn một!'])
+    await viewer.getByLabel('Chọn bàn để xem').selectOption('1')
+    await expect(viewer.locator('.voice-line')).toHaveCount(2)
+    expect(await heard(viewer)).toHaveLength(2)
     await concede(y)
     await expect(viewer.locator('.series')).toContainText('Chung kết · BO1', { timeout: 19500 })
     await openChat(viewer)

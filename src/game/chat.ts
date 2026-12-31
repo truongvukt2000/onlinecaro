@@ -3,6 +3,19 @@ import type { Side } from './engine.ts'
 
 export const messageLimit = 200
 export const historyLimit = 40
+export const voiceCooldown = 3000
+export const voicePhrases = {
+  'ga-vai': 'Gà vãi!',
+  'nhanh-cai-tay-len': 'Nhanh cái tay lên!',
+  'leu-leu': 'Lêu lêu',
+  'suy-nghi-lau-the': 'Suy nghĩ lâu thế!',
+  'chet-may-ne': 'Chết mày nè',
+  'thua-di-cung': 'Thua đi cưng',
+} as const
+export type VoiceId = keyof typeof voicePhrases
+export const isVoiceId = (value: unknown): value is VoiceId =>
+  typeof value === 'string' && Object.hasOwn(voicePhrases, value)
+
 export type ChatLine = {
   seq: number
   at: number
@@ -10,17 +23,18 @@ export type ChatLine = {
   name: string
   role: Side | 'player' | 'watching' | 'viewer'
   text: string
+  voice?: VoiceId
 }
 // A subscription follows a match through side swaps, draws and all games in the series.
 export const channelFor = (room: Room, table: number) =>
   [room.code, room.edition ?? 0, room.rounds.length, table].join('/')
-export type ChatAction = { type: 'chat'; channel: string; text?: string }
+export type ChatAction = { type: 'chat'; channel: string; text?: string; voice?: VoiceId }
 export type ChatEvent = { channel: string } & (
   | { kind: 'history'; lines: ChatLine[] }
   | { kind: 'line'; line: ChatLine }
   | { kind: 'error'; message: string }
 )
-export type ChatPeer = { channel?: string; recent?: number[] }
+export type ChatPeer = { channel?: string; recent?: number[]; nextVoiceAt?: number }
 export type ChatLog = { channel: string; lines: ChatLine[] }
 export type ChatStorage = {
   get(table: number): ChatLog | undefined
@@ -38,7 +52,7 @@ export function cleanText(value: unknown) {
 }
 
 // State is per connection. Never forward an asserted name, role, timestamp or identifier.
-// Omitting text subscribes to a table and reads its recent messages.
+// Omitting both text and voice subscribes to a table and reads its recent messages.
 export function handleChat(
   room: Room,
   id: string,
@@ -63,17 +77,30 @@ export function handleChat(
     const log = logs.get(table)
     return log?.channel === channel ? log.lines : []
   }
-  if (action.text === undefined) {
+  const { voice } = action
+  if (voice === undefined && action.text === undefined) {
     peer.channel = channel
     return { kind: 'history', channel, lines: read() }
   }
   if (channel !== peer.channel) return reject('Hãy mở lại bàn để chat.')
-  const text = cleanText(action.text)
+  if (voice !== undefined && (!isVoiceId(voice) || action.text !== undefined))
+    return reject('Câu thoại không hợp lệ.')
+  // Keep a server-selected caption for muted listeners and older clients.
+  const text = voice ? voicePhrases[voice] : cleanText(action.text)
   if (!text) return reject('Nhập tin nhắn từ 1 đến ' + messageLimit + ' ký tự.')
   const recent = (peer.recent ?? []).filter((t) => now - t < 5000)
   if (recent.length >= 4) return reject('Bạn gửi hơi nhanh. Chờ vài giây rồi thử lại nhé.')
-  peer.recent = [...recent, now]
   const lines = read()
+  if (voice) {
+    // The peer follows a table change. The log covers reconnecting to the same seat.
+    if (
+      now < (peer.nextVoiceAt ?? 0) ||
+      lines.some((l) => l.author === id && l.voice && now - l.at < voiceCooldown)
+    )
+      return reject('Mỗi lần gửi câu thoại cần cách nhau 3 giây.')
+    peer.nextVoiceAt = now + voiceCooldown
+  }
+  peer.recent = [...recent, now]
   const side = seat(match, id)
   const line: ChatLine = {
     seq: (lines.at(-1)?.seq ?? 0) + 1,
@@ -82,6 +109,7 @@ export function handleChat(
     name: player?.name ?? 'Khán giả ' + id.slice(6, 10).toUpperCase(),
     role: viewer ? 'viewer' : !side ? 'watching' : tossing(match) ? 'player' : side,
     text,
+    ...(voice && { voice }),
   }
   logs.set(table, { channel, lines: [...lines, line].slice(-historyLimit) })
   return { kind: 'line', channel, line }

@@ -58,7 +58,7 @@ const match = reactive({
     else g.put(i)
   },
 })
-const { enabled, unlock, toggle } = useSound(match)
+const { enabled, unlock, toggle, voices } = useSound(match)
 const narrow = matchMedia('(max-width: 760px)')
 const mobile = ref(narrow.matches)
 function updateLayout() {
@@ -234,7 +234,12 @@ function goHome() {
 }
 </script>
 <template>
-  <div @keydown.esc="clearSelection" @pointerdown.capture="unlock" @keydown.capture="unlock">
+  <div
+    @keydown.esc="clearSelection"
+    @pointerdown.capture="unlock"
+    @keydown.capture="unlock"
+    @click.capture="unlock"
+  >
     <header :class="{ 'in-match': net.active }">
       <button
         class="brand"
@@ -509,7 +514,7 @@ function goHome() {
                 </button>
               </Teleport>
             </div>
-            <MatchChat :key="net.chat.channel" :mobile="mobile" />
+            <MatchChat :key="net.chat.channel" :mobile="mobile" :voices="voices" />
           </template>
           <template v-else>
             <button v-if="p.done" class="primary" @click="start">Chơi lại <RotateCcw /></button>
@@ -545,8 +550,9 @@ function goHome() {
         </p>
         <p>
           Người chơi và khán giả cùng chat ở bàn đang mở. Chọn emoji để gửi ngay hoặc nhập tin nhắn
-          rồi bấm Gửi. Trên điện thoại, chạm biểu tượng trò chuyện ở đầu trang. Đồng hồ vẫn chạy khi
-          chat.
+          rồi bấm Gửi. Bấm biểu tượng sóng âm cạnh emoji, chọn một câu để nghe thử rồi bấm Gửi để cả
+          bàn cùng nghe. Trên điện thoại, chạm biểu tượng trò chuyện ở đầu trang. Đồng hồ vẫn chạy
+          khi chat.
         </p>
         <p>
           Caro 5 quân cần đúng 5 quân, không bị đối thủ chặn cả hai đầu. Mép bàn không tính là chặn.
@@ -561,6 +567,8 @@ function goHome() {
         ><h2>Cài đặt</h2>
         <button class="wide" @click="toggle">
           Âm thanh {{ enabled ? 'đang bật' : 'đang tắt' }}</button
+        ><button class="wide" @click="voices.toggle">
+          Giọng chat {{ voices.enabled ? 'đang bật' : 'đang tắt' }}</button
         ><button class="wide" :disabled="failed" @click="flat = !flat">
           Chuyển sang {{ flat ? '3D' : '2D' }}
         </button>

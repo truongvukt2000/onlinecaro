@@ -6,6 +6,9 @@ import {
   cleanText,
   historyLimit,
   messageLimit,
+  voicePhrases,
+  voiceCooldown,
+  type VoiceId,
   channelFor,
   type ChatLog,
   type ChatPeer,
@@ -33,6 +36,68 @@ function concede(room: Room, table: number) {
   expect(act(room, m.O, { type: 'resign', ...turnKey(room, m) }, 1200)).toBe(true)
 }
 describe('match chat', () => {
+  test('only the six named recordings can trigger voice playback, never raw text or URLs', () => {
+    const { room, a, b, games, chat, logs, peers } = setup()
+    const { X, O } = games[0]
+    const before = structuredClone(room)
+    chat(X, a)
+    const peer = peers.get(X)!
+    const send = (voice: unknown, now = 1300, text?: string, channel = a) =>
+      handleChat(room, X, { type: 'chat', channel, voice: voice as VoiceId, text }, peer, logs, now)
+    for (const id of [
+      '',
+      'toString',
+      'constructor',
+      '__proto__',
+      null,
+      5,
+      {},
+      ['ga-vai'],
+      'https://example.org/custom.mp3',
+    ]) {
+      expect(send(id).kind).toBe('error')
+    }
+    expect(send('ga-vai', 1200, 'caption').kind).toBe('error')
+    expect(send('ga-vai', 1250, undefined, b).kind).toBe('error')
+    expect(chat(O, a, undefined)).toMatchObject({ kind: 'history', lines: [] })
+    expect(chat(O, a, 'Gà vãi!')).toMatchObject({ kind: 'line', line: { text: 'Gà vãi!' } })
+    expect(logs.get(0)!.lines[0]).not.toHaveProperty('voice')
+    expect(Object.values(voicePhrases)).toEqual([
+      'Gà vãi!',
+      'Nhanh cái tay lên!',
+      'Lêu lêu',
+      'Suy nghĩ lâu thế!',
+      'Chết mày nè',
+      'Thua đi cưng',
+    ])
+    let at = 1500
+    for (const [id, text] of Object.entries(voicePhrases)) {
+      expect(send(id, at)).toMatchObject({ kind: 'line', line: { text, voice: id, author: X } })
+      at += voiceCooldown
+    }
+    expect(room).toEqual(before)
+    expect(chat(watch, a)).toMatchObject({ kind: 'history', lines: logs.get(0)!.lines })
+    expect(chat(watch, b)).toMatchObject({ kind: 'history', lines: [] })
+  })
+  test('voice cooldown follows the sender, survives a reconnect and leaves text available', () => {
+    const { room, a, b, games, chat, logs, peers } = setup()
+    const { X } = games[0]
+    const send = (id: string, channel: string, now: number) =>
+      handleChat(room, id, { type: 'chat', channel, voice: 'leu-leu' }, peers.get(id)!, logs, now)
+    chat(watch, a)
+    chat(X, a)
+    expect(send(watch, a, 1200).kind).toBe('line')
+    expect(send(X, a, 1200).kind).toBe('line')
+    expect(chat(watch, a, '👏', 1300).kind).toBe('line')
+    chat(watch, b)
+    expect(send(watch, b, 4199).kind).toBe('error')
+    expect(send(watch, b, 4200).kind).toBe('line')
+    peers.delete(X)
+    chat(X, a)
+    expect(send(X, a, 4199).kind).toBe('error')
+    expect(send(X, a, 4200).kind).toBe('line')
+    expect(logs.get(1)!.lines).toHaveLength(1)
+  })
   test('players are limited to their own match while bye, finished and spectator seats can follow one board at a time', () => {
     const { room, a, b, games, chat } = setup()
     const { X, O } = games[0]

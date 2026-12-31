@@ -2,9 +2,12 @@ import { onScopeDispose, reactive, ref, shallowRef, watch, type Ref } from 'vue'
 import {
   cleanText,
   historyLimit,
+  isVoiceId,
+  voiceCooldown,
   type ChatAction,
   type ChatEvent,
   type ChatLine,
+  type VoiceId,
 } from '../game/chat'
 
 // The match clock, board and in-flight moves are independent of the chat connection.
@@ -15,6 +18,8 @@ export function useMatchChat(
   post: (action: ChatAction) => void,
 ) {
   const lines = shallowRef<ChatLine[]>([])
+  const liveVoice = shallowRef<ChatLine>()
+  const nextVoiceAt = ref(0)
   const historyEnd = ref(0)
   const ready = ref(false)
   const sending = ref(false)
@@ -46,6 +51,7 @@ export function useMatchChat(
     error.value = ''
     if (key !== prior) {
       lines.value = []
+      liveVoice.value = undefined
       historyEnd.value = 0
       draft.value = ''
     }
@@ -63,10 +69,17 @@ export function useMatchChat(
       error.value = ''
       historyEnd.value = event.lines.at(-1)?.seq ?? 0
       lines.value = event.lines
+      const lastVoice = event.lines.findLast((l) => l.author === me.value && isVoiceId(l.voice))
+      if (lastVoice) nextVoiceAt.value = Math.max(nextVoiceAt.value, lastVoice.at + voiceCooldown)
     } else {
       const line = event.line
       if (line.seq <= (lines.value.at(-1)?.seq ?? 0)) return
       lines.value = [...lines.value, line].slice(-historyLimit)
+      // Only a fresh server echo triggers playback, even for the sender.
+      if (isVoiceId(line.voice)) {
+        liveVoice.value = line
+        if (line.author === me.value) nextVoiceAt.value = line.at + voiceCooldown
+      }
       if (line.author === me.value) {
         if (submitted === draft.value) draft.value = ''
         resetRequest()
@@ -74,14 +87,15 @@ export function useMatchChat(
       }
     }
   }
-  function send(emoji?: string) {
-    const text = cleanText(emoji ?? draft.value)
-    if (!text || !channel.value || !connected.value || !ready.value || sending.value) return
-    submitted = emoji === undefined ? draft.value : undefined
+  function send(quick?: string | { voice: VoiceId }) {
+    if (!channel.value || !connected.value || !ready.value || sending.value) return
+    const content = typeof quick === 'object' ? quick : { text: cleanText(quick ?? draft.value) }
+    if ('text' in content && !content.text) return
+    submitted = quick === undefined ? draft.value : undefined
     sending.value = true
     error.value = ''
     waitForReply()
-    post({ type: 'chat', channel: channel.value, text })
+    post({ type: 'chat', channel: channel.value, ...content })
   }
   return reactive({
     channel,
@@ -90,6 +104,8 @@ export function useMatchChat(
     draft,
     error,
     lines,
+    liveVoice,
+    nextVoiceAt,
     historyEnd,
     send,
     subscribe,
