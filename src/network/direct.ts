@@ -12,6 +12,7 @@ import {
   restartTournament,
 } from '../game/lobby'
 import { advance } from '../game/bots'
+import { handleChat, type ChatLog, type ChatPeer } from '../game/chat'
 import type { Link, Packet, Reply, Sink } from './protocol'
 
 type Saved = { owner: string; room: Room; keys: Record<string, string> }
@@ -24,6 +25,8 @@ const key = (code: string) => 'caro-host-' + code
 function hostGame(data: Saved, local: Sink) {
   const { room, keys, owner } = data
   const channels = new Map<string, DataConnection>()
+  const chat = new Map<number, ChatLog>()
+  const listeners = new Map<string, ChatPeer>()
   function broadcast() {
     const online = present(room, [owner, ...channels.keys()])
     const viewers = [...channels.keys()].filter(spectator).length
@@ -43,6 +46,7 @@ function hostGame(data: Saved, local: Sink) {
     if (advance(room, Date.now())) broadcast()
   }
   function remove(id: string) {
+    listeners.delete(id)
     const channel = channels.get(id)
     channel?.send({ type: 'left' })
     channels.delete(id)
@@ -53,9 +57,26 @@ function hostGame(data: Saved, local: Sink) {
     broadcast()
   }
   function action(id: string, a: Action, reply: Sink) {
+    if (a.type === 'chat') {
+      update()
+      const peer = listeners.get(id) ?? {}
+      listeners.set(id, peer)
+      const event = handleChat(room, id, a, peer, chat, Date.now())
+      const packet: Reply = { type: 'chat', event }
+      if (event.kind !== 'line') return reply(packet)
+      for (const [to, target] of listeners) {
+        if (target.channel !== event.channel) continue
+        if (to === owner) local(packet)
+        else {
+          const target = channels.get(to)
+          if (target?.open) target.send(packet)
+        }
+      }
+      return
+    }
     if (spectator(id)) {
       if (a.type === 'leave') return remove(id)
-      return reply({ type: 'notice', message: 'Khán giả chỉ được xem.' })
+      return reply({ type: 'notice', message: 'Khán giả chỉ được xem và chat.' })
     }
     update()
     if (a.type === 'restart' && restartTournament(room, id, [owner, ...channels.keys()], a.edition))
@@ -123,12 +144,14 @@ function hostGame(data: Saved, local: Sink) {
         keys[id] = crypto.randomUUID()
         room.players.push({ id, name })
       }
+      listeners.delete(id)
       channels.set(id, c)
       if (!spectator(id)) reply({ type: 'ticket', code: room.code, token: keys[id] })
       broadcast()
     })
     const drop = () => {
       if (id && channels.get(id) === c) {
+        listeners.delete(id)
         channels.delete(id)
         broadcast()
       }

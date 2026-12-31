@@ -1,5 +1,6 @@
 import { other, play, replay, type Level, type Move, type Side, type Rule } from './engine.ts'
 import { beats, hands, type Hand } from './toss.ts'
+import type { ChatAction } from './chat.ts'
 
 export type Player = { id: string; name: string; bot?: Level }
 export const formats = {
@@ -59,6 +60,7 @@ export type Room = {
 export type Snapshot = { room: Room; online: string[]; me: string; now: number; viewers?: number }
 type Turn = { round: number; game?: number; edition?: number }
 export type Action =
+  | ChatAction
   | { type: 'start'; limit: number }
   | { type: 'format'; format: Format; edition: number }
   | { type: 'restart'; edition: number }

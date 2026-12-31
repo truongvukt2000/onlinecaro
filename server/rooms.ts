@@ -22,6 +22,7 @@ import {
   type Snapshot,
 } from '../src/game/swiss.ts'
 import { advance } from '../src/game/bots.ts'
+import { handleChat, type ChatPeer, type ChatLog } from '../src/game/chat.ts'
 import {
   addBot,
   alphabet,
@@ -38,7 +39,11 @@ import {
 
 type State = { room: Room; keys: Record<string, string> }
 // emptySince: when the last person left. A reload or a locked phone gets some time.
-type Session = State & { connections: Map<string, string>; emptySince?: number }
+type Session = State & {
+  connections: Map<string, string>
+  emptySince?: number
+  chat?: Map<number, ChatLog>
+}
 const grace = (Number(process.env.EMPTY_SECONDS) || 120) * 1000
 
 // Returns the handler for GET /rooms, the list of open rooms.
@@ -135,6 +140,8 @@ export function attach(
   timer.unref()
   http.once('close', () => clearInterval(timer))
   io.on('connection', (socket) => {
+    const peer: ChatPeer = {}
+    socket.data.chat = peer
     let session: Session | undefined,
       id = ''
     let windowStart = 0,
@@ -201,8 +208,18 @@ export function attach(
       if (!s || s.connections.get(id) !== socket.id || !a || limited()) return
       const { room, connections } = s
       const now = Date.now()
+      if (a.type === 'chat') {
+        if (tick(room, now)) broadcast(s)
+        const event = handleChat(room, id, a, peer, (s.chat ??= new Map()), now)
+        if (event.kind !== 'line') return socket.emit('chat', event)
+        for (const sid of connections.values()) {
+          const target = io.sockets.sockets.get(sid)
+          if (target?.data.chat?.channel === event.channel) target.emit('chat', event)
+        }
+        return
+      }
       if (spectator(id)) {
-        if (a.type !== 'leave') return reject('Khán giả chỉ được xem.')
+        if (a.type !== 'leave') return reject('Khán giả chỉ được xem và chat.')
         connections.delete(id)
         session = undefined
         socket.emit('left')

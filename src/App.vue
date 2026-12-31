@@ -31,6 +31,7 @@ import HandSign from './components/HandSign.vue'
 import SoloToss from './components/SoloToss.vue'
 import OnlineToss from './components/OnlineToss.vue'
 import SeriesScore from './components/SeriesScore.vue'
+import MatchChat from './components/MatchChat.vue'
 import { hands } from './game/toss'
 import { empty, levels, valid, type Side } from './game/engine'
 import './style.css'
@@ -240,7 +241,8 @@ function goHome() {
         <span class="logo"><b>×</b><i></i><i></i><b>×</b></span
         >Caro <em>3D</em>
       </button>
-      <nav>
+      <nav :class="{ 'in-match': net.active }">
+        <span id="chat-launch"></span>
         <button :aria-label="enabled ? 'Tắt âm thanh' : 'Bật âm thanh'" @click="toggle">
           <Volume2 v-if="enabled" /><VolumeX v-else /></button
         ><button aria-label="Hướng dẫn" @click="open(true)">
@@ -250,7 +252,7 @@ function goHome() {
       </nav>
     </header>
     <Tournament v-if="net.open && !net.active" />
-    <main v-else :class="{ playing: match.active || solo }">
+    <main v-else :class="{ playing: match.active || solo, online: net.active }">
       <section class="arena">
         <div v-if="match.active" class="mini">
           {{ status }}{{ net.toss ? '' : ' · ' + match.history.length + ' nước' }}
@@ -491,6 +493,7 @@ function goHome() {
                 <Trophy />{{ net.room?.finished ? 'Kết quả giải' : 'Xếp hạng' }}
               </button>
             </div>
+            <MatchChat :key="net.chat.channel" />
           </template>
           <template v-else>
             <button v-if="p.done" class="primary" @click="start">Chơi lại <RotateCcw /></button>
@@ -523,6 +526,11 @@ function goHome() {
           BO1, BO3 và BO5 lần lượt cần thắng 1, 2 và 3 ván. Oẳn tù tì ở ván đầu mỗi trận. Nếu còn
           ván tiếp theo, bên thua chọn đi trước hoặc đi sau. Ván hòa thì đổi bên và đánh lại. Bấm
           Xem để theo dõi trực tiếp.
+        </p>
+        <p>
+          Người chơi và khán giả cùng chat ở bàn đang mở. Chọn emoji để gửi ngay hoặc nhập tin nhắn
+          rồi bấm Gửi. Trên điện thoại, chạm biểu tượng trò chuyện ở đầu trang. Đồng hồ vẫn chạy khi
+          chat.
         </p>
         <p>
           Caro 5 quân cần đúng 5 quân, không bị đối thủ chặn cả hai đầu. Mép bàn không tính là chặn.

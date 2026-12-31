@@ -1,5 +1,6 @@
 import { test, expect, type WebSocketRoute } from '@playwright/test'
 import type { Action, Entry, Snapshot } from '../../src/game/swiss'
+import { channelFor } from '../../src/game/chat'
 import type { Hand } from '../../src/game/toss'
 import type { Packet, Reply } from '../../src/network/protocol'
 
@@ -84,7 +85,98 @@ test('a hand is not sent to the opponent before both have chosen', async () => {
   b.ws.close()
 })
 
-test('spectator sockets stay read-only and cannot recover a seat through a watch link', async () => {
+test('match chat sends only to subscribers and spectators cannot impersonate, play or edit the room', async () => {
+  const owner = await sit('', { ...entry, format: 'bo1' })
+  const { code } = owner.ticket
+  const all = [
+    owner,
+    ...(await Promise.all(
+      ['An', 'Mai', 'Linh'].map((name) => sit(code, { ...entry, code, name })),
+    )),
+  ]
+  const watch = dial('/ws/' + code)
+  try {
+    expect(await watch.opened).toBe(true)
+    watch.enter({ ...entry, watch: true, code })
+    await watch.state((s) => s.viewers === 1)
+    owner.act({ type: 'start', limit: 1 })
+    const players = await Promise.all(all.map((p) => p.state((s) => s.room.rounds.length === 1)))
+    const room = players[0]!.room
+    const games = room.rounds[0]!.games
+    const first = channelFor(room, 0),
+      second = channelFor(room, 1)
+    const at = (id: string) => all[players.findIndex((p) => p.me === id)]!
+    const a = at(games[0]!.X),
+      b = at(games[0]!.O),
+      c = at(games[1]!.X)
+    const join = async (p: ReturnType<typeof dial>, channel: string) => {
+      p.act({ type: 'chat', channel })
+      const r = await p.next('chat')
+      return r.event
+    }
+    expect(await join(a, second)).toMatchObject({ kind: 'error' })
+    for (const p of [a, b, watch])
+      expect(await join(p, first)).toMatchObject({ kind: 'history', lines: [] })
+    expect(await join(c, second)).toMatchObject({ kind: 'history', lines: [] })
+    watch.act({
+      type: 'chat',
+      channel: first,
+      text: 'Chúc may mắn!',
+      name: 'Minh',
+      role: 'X',
+      author: games[0]!.X,
+    } as Action)
+    for (const p of [a, b, watch]) {
+      const { event } = await p.next('chat')
+      expect(event).toMatchObject({
+        kind: 'line',
+        channel: first,
+        line: {
+          text: 'Chúc may mắn!',
+          role: 'viewer',
+          name: expect.stringMatching(/^Khán giả /),
+          seq: 1,
+        },
+      })
+      expect(JSON.stringify(event)).not.toContain(owner.ticket.token)
+    }
+    expect(await join(watch, second)).toMatchObject({ kind: 'history', lines: [] })
+    a.act({ type: 'chat', channel: first, text: 'Cảm ơn!' })
+    expect((await b.next('chat')).event).toMatchObject({
+      kind: 'line',
+      channel: first,
+      line: { text: 'Cảm ơn!' },
+    })
+    // The first packet seen by either subscriber since switching must belong to table 2.
+    c.act({ type: 'chat', channel: second, text: '👋' })
+    for (const p of [c, watch])
+      expect((await p.next('chat')).event).toMatchObject({
+        kind: 'line',
+        channel: second,
+        line: { text: '👋', seq: 1 },
+      })
+    watch.act({ type: 'chat', channel: first, text: 'old' })
+    expect((await watch.next('chat')).event.kind).toBe('error')
+    for (const text of [' ', 'x'.repeat(201)]) {
+      watch.act({ type: 'chat', channel: second, text })
+      expect((await watch.next('chat')).event.kind).toBe('error')
+    }
+    watch.act({ type: 'move', round: 1, ply: 0, i: 112 })
+    expect((await watch.next('notice')).message).toContain('chỉ được xem')
+    watch.act({ type: 'format', format: 'bo3', edition: 1 })
+    expect((await watch.next('notice')).message).toContain('chỉ được xem')
+    a.act(hand('paper'))
+    const after = await b.state((s) => !!s.room.rounds[0]?.games[0]?.toss?.ready)
+    expect(after.room.rounds[0]!.games[0]!.deadline).toBe(games[0]!.deadline)
+    expect(after.room.rounds[0]!.games[0]!.moves).toEqual([])
+    expect(JSON.stringify(after)).not.toContain('Chúc may mắn!')
+    expect(JSON.stringify(after)).not.toContain('paper')
+  } finally {
+    for (const p of [...all, watch]) p.ws.close()
+  }
+})
+
+test('spectator sockets cannot play or recover a seat through a watch link', async () => {
   const a = await sit('', entry)
   const { code, token } = a.ticket
   const b = await sit(code, { ...entry, name: 'An', code })

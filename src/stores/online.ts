@@ -18,6 +18,8 @@ import { hostId, type Listing } from '../game/lobby'
 import { replay, type Side } from '../game/engine'
 import { cloud } from '../network/cloud'
 import type { Link, Sink } from '../network/protocol'
+import { channelFor } from '../game/chat'
+import { useMatchChat } from './chat'
 
 // A static host has no server of its own: use the Cloudflare rooms when the build
 // names them, otherwise let the host's browser run the room over WebRTC.
@@ -87,6 +89,17 @@ export const useOnline = defineStore('online', () => {
     show.value = true
   }
   const active = computed(() => !!game.value && show.value)
+  const tableIndex = computed(() => (game.value ? games.value.indexOf(game.value) : -1))
+  const chat = useMatchChat(
+    computed(() =>
+      active.value && room.value && tableIndex.value >= 0
+        ? channelFor(room.value, tableIndex.value)
+        : '',
+    ),
+    connected,
+    me,
+    post,
+  )
   const history = computed(() => game.value?.moves ?? [])
   const position = computed(() => replay(history.value, room.value?.rule ?? 'five'))
   // Decided hands stay on show for a moment before the board appears.
@@ -152,6 +165,7 @@ export const useOnline = defineStore('online', () => {
         const receive: Sink = (r) => {
           if (seq !== attempt) return
           if (r.type === 'state') stateReceived(r.snapshot)
+          else if (r.type === 'chat') chat.receive(r.event)
           else if (r.type === 'ticket') ticketReceived(r)
           else if (r.type === 'notice') notice(r.message)
           else if (r.type === 'left') left()
@@ -178,13 +192,16 @@ export const useOnline = defineStore('online', () => {
     if (socket.connected) socket.emit('enter', entry)
     else socket.connect()
   }
+  function post(a: Action) {
+    if (roomsUrl || directMode) peer?.send(a)
+    else socket.emit('action', a)
+  }
   function send(a: Action) {
     if (!connected.value || (pending.value && a.type !== 'leave') || viewer.value) return
     message.value = ''
     if (['move', 'hand', 'choose', 'resign', 'restart', 'start', 'format'].includes(a.type))
       pending.value = true
-    if (roomsUrl || directMode) peer?.send(a)
-    else socket.emit('action', a)
+    post(a)
   }
   function put(i: number) {
     if (phase.value === 'playing')
@@ -321,6 +338,7 @@ export const useOnline = defineStore('online', () => {
     }
   }
   socket.on('ticket', ticketReceived)
+  socket.on('chat', chat.receive)
   socket.on('state', stateReceived)
   socket.on('left', left)
   socket.on('notice', notice)
@@ -361,6 +379,8 @@ export const useOnline = defineStore('online', () => {
     choosing,
     host,
     game,
+    tableIndex,
+    chat,
     side,
     active,
     show,

@@ -25,6 +25,7 @@ import {
   type Listing,
 } from '../src/game/lobby.ts'
 import type { Packet, Reply } from '../src/network/protocol.ts'
+import { handleChat, type ChatPeer, type ChatLog } from '../src/game/chat.ts'
 
 type Env = {
   ROOMS: DurableObjectNamespace<CaroRoom>
@@ -39,7 +40,7 @@ type State = {
   emptySince?: number
   listed?: { text: string; at: number }
 }
-type Seat = { code: string; create: boolean; id?: string; at?: number }
+type Seat = { code: string; create: boolean; id?: string; at?: number; chat?: ChatPeer }
 const handover = 15000
 const sweep = 60000 // between checks for connections that died without closing
 const silence = 150000 // pages ping every 20 s, or every minute in the background
@@ -192,8 +193,32 @@ export class CaroRoom extends DurableObject<Env> {
     const { room } = s
     const now = Date.now()
     const reject = (message: string) => post(ws, { type: 'notice', message })
+    if (a.type === 'chat') {
+      if (tick(room, now)) this.commit()
+      const seat = ws.deserializeAttachment() as Seat
+      // Keep chat out of game snapshots. A hibernating socket keeps its subscription.
+      const kv = this.ctx.storage.kv
+      const event = handleChat(
+        room,
+        id,
+        a,
+        (seat.chat ??= {}),
+        {
+          get: (table) => kv.get<ChatLog>('chat:' + table),
+          set: (table, log) => kv.put('chat:' + table, log),
+        },
+        now,
+      )
+      if (event.kind !== 'error') ws.serializeAttachment(seat)
+      if (event.kind !== 'line') return post(ws, { type: 'chat', event })
+      for (const target of this.ctx.getWebSockets()) {
+        const other = target.deserializeAttachment() as Seat | null
+        if (other?.chat?.channel === event.channel) post(target, { type: 'chat', event })
+      }
+      return
+    }
     if (spectator(id)) {
-      if (a.type !== 'leave') return reject('Khán giả chỉ được xem.')
+      if (a.type !== 'leave') return reject('Khán giả chỉ được xem và chat.')
       this.dismiss(ws)
       return this.commit()
     }
