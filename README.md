@@ -6,18 +6,32 @@ Bàn 15 × 15, giao diện tiếng Việt. Chơi giải Thụy Sĩ online, đấ
 
 ## Tạo giải online
 
-1. Chọn **Giải Thụy Sĩ online → Tạo phòng**. Nhập tên hiển thị, chọn luật và thời gian mỗi nước (30, 60 hoặc 90 giây).
+1. Chọn **Giải Thụy Sĩ online → Tạo phòng**. Nhập tên hiển thị, chọn luật, thời gian mỗi nước (30, 60 hoặc 90 giây) và **Thể thức giải**.
 2. Bấm **Mở phòng**, sao chép liên kết và gửi cho bạn bè. Khách mở liên kết, nhập tên và chọn **Tham gia**, hoặc dùng **Vào phòng** với mã 6 ký tự. Mỗi người dùng một trình duyệt hoặc hồ sơ riêng. Muốn vào nhanh, chọn **Vào** ở mục **Phòng đang mở**. Ai cũng thấy tên chủ phòng trong danh sách này. Bỏ chọn **Hiện phòng trong danh sách** khi tạo nếu chỉ muốn mời bằng liên kết.
-3. Chủ phòng có thể **Thêm máy** Dễ, Vừa hoặc Khó. Khi có 2–16 người và máy, tất cả đã kết nối, bấm **Bắt đầu giải**. Phòng có 2 đấu thủ vào thẳng chung kết BO5. Từ 3 đấu thủ trở lên, chọn số vòng Thụy Sĩ trước khi bắt đầu. Giải 16 đấu thủ mặc định 5 vòng.
-4. Mỗi cặp đấu một trận **BO3** (ai thắng 2 ván trước sẽ thắng trận). Khi tất cả các bàn xong, vòng kế tiếp bắt đầu sau 12 giây. Hai người đứng đầu sau các vòng Thụy Sĩ đấu thêm **chung kết BO5** (thắng 3 ván trước). Người thắng chung kết vô địch, người thua xếp nhì. Điểm và hệ số Thụy Sĩ giữ nguyên.
+3. Chủ phòng có thể **Thêm máy** Dễ, Vừa hoặc Khó. Khi có 2–16 người và máy, tất cả đã kết nối, bấm **Bắt đầu giải**. Phòng có 2 đấu thủ vào thẳng chung kết theo thể thức đã chọn. Từ 3 đấu thủ trở lên, chọn số vòng Thụy Sĩ trước khi bắt đầu. Giải 16 đấu thủ mặc định 5 vòng.
+4. Mỗi cặp đấu một trận ở mỗi vòng. Khi tất cả các bàn xong, vòng kế tiếp bắt đầu sau 12 giây. Hai người đứng đầu sau các vòng Thụy Sĩ đấu thêm trận chung kết. Người thắng chung kết vô địch, người thua xếp nhì. Điểm và hệ số Thụy Sĩ giữ nguyên.
 5. Ván đầu mỗi trận có 15 giây để oẳn tù tì. Ai thắng cầm X và đi trước. Hòa thì ra lại, ai chưa kịp chọn thì đối thủ đi trước. Từ ván tiếp theo **người vừa thua** có 15 giây để chọn **Đi trước** (X) hoặc **Đi sau** (O). Nếu hết giờ chọn, người đó đi trước. Máy cũng chọn đi trước. Ván đầy bàn mà hòa thì giữ tỉ số, đổi bên sau 3 giây và đấu tiếp đến khi đủ số ván thắng.
-6. Hết giờ đi quân hoặc đầu hàng chỉ thua ván đang chơi. Không hoàn tác trong giải. **Xếp hạng** mở bảng điểm, đồng hồ vẫn chạy. Sau chung kết, mở **Kết quả giải** để xem nhà vô địch và tỉ số từng trận. Chủ phòng bấm **Bắt đầu lại** để về phòng chờ với cùng mã mời, người chơi, máy và luật. Có thể loại người đã rời, đổi số vòng rồi bấm **Bắt đầu giải**. Nếu chủ phòng đã mất kết nối khi giải kết thúc, một người chơi đang kết nối sẽ có quyền mở lại.
+6. Hết giờ đi quân hoặc đầu hàng sẽ thua ván đang chơi. Với BO1, như vậy là thua trận. Không hoàn tác trong giải. **Xếp hạng** mở bảng điểm, đồng hồ vẫn chạy. Sau chung kết, mở **Kết quả giải** để xem nhà vô địch và tỉ số từng trận. Chủ phòng bấm **Bắt đầu lại** để về phòng chờ với cùng mã mời, người chơi, máy, luật và thể thức. Có thể loại người đã rời, đổi thể thức hoặc số vòng rồi bấm **Bắt đầu giải**. Nếu chủ phòng đã mất kết nối khi giải kết thúc, một người chơi đang kết nối sẽ có quyền mở lại.
+
+### Thể thức giải
+
+Chủ phòng chọn khi tạo phòng hoặc điều chỉnh trong **Phòng chờ**. Người chơi và khán giả thấy thay đổi ngay. Khi giải bắt đầu, thể thức được giữ nguyên đến hết chung kết.
+
+| Lựa chọn | Mỗi trận vòng Thụy Sĩ | Chung kết, kể cả phòng 2 người |
+| --- | --- | --- |
+| **Mặc định** | BO3 · thắng 2 ván | BO5 · thắng 3 ván |
+| **BO1** | Thắng 1 ván | Thắng 1 ván |
+| **BO3** | Thắng 2 ván | Thắng 2 ván |
+
+Ván hòa không tính là một ván thắng. Cả ba thể thức đều giữ luật đổi bên rồi đánh lại khi hòa. BO1 kết thúc ngay khi có người thắng, không có bước chọn lượt tiếp theo.
+
+[Chọn khi tạo phòng](docs/screenshots/online-format-create.png) · [Chọn trên điện thoại](docs/screenshots/online-format-duel.png) · [Chung kết BO1](docs/screenshots/online-bo1-win.png) · [Kết quả giải BO3](docs/screenshots/online-bo3-finals.png)
 
 Vòng đầu bốc thăm. Các vòng sau ưu tiên tránh lặp cặp, ghép gần điểm và cân bằng X/O khi ghép. Nếu oẳn tù tì hòa 5 lần hoặc không ai ra tay thì giữ quân X/O theo lượt ghép. Nếu lẻ người, ưu tiên cho người chưa nghỉ ở nhóm cuối bảng nghỉ. Thắng **một trận** hoặc nghỉ được 1 điểm, thua 0 điểm. Xếp lần lượt theo điểm, Buchholz (tổng điểm hiện tại của các đối thủ đã đấu, bỏ lượt nghỉ), số trận thắng rồi thứ tự bốc thăm.
 
 ## Xem trận khác khi đang dự giải
 
-Khi đã đánh xong cả trận BO3 hoặc được nghỉ một vòng, bấm **Xem trận khác** ngay trên màn hình. Nút xuất hiện khi còn bàn đang đấu. Bạn có thể chọn **Xem bàn** trong lịch đấu, chuyển bàn trực tiếp khi đang xem, hoặc bấm **Về bàn của tôi** để xem lại bàn vừa kết thúc. Bạn giữ nguyên ghế và điểm, không cần mở tab mới hay nhập lại mã. Sang vòng mới, game tự đưa bạn về trận của mình. Nếu không vào chung kết, bạn tự chuyển sang xem trận BO5.
+Khi đã đánh xong cả trận hoặc được nghỉ một vòng, bấm **Xem trận khác** ngay trên màn hình. Nút xuất hiện khi còn bàn đang đấu. Bạn có thể chọn **Xem bàn** trong lịch đấu, chuyển bàn trực tiếp khi đang xem, hoặc bấm **Về bàn của tôi** để xem lại bàn vừa kết thúc. Bạn giữ nguyên ghế và điểm, không cần mở tab mới hay nhập lại mã. Sang vòng mới, game tự đưa bạn về trận của mình. Nếu không vào chung kết, bạn tự chuyển sang xem trận chung kết.
 
 [Màn hình khi được nghỉ](docs/screenshots/online-bye.png) · [Nút sau khi kết thúc trận](docs/screenshots/online-watch-next.png) · [Xem trên màn hình điện thoại](docs/screenshots/online-watch-bye.png)
 

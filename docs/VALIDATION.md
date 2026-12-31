@@ -1,5 +1,13 @@
 # Kiểm chứng Caro 3D V1
 
+## Chọn thể thức giải · 30/12/2026
+
+[Mã nguồn 5404dcc](https://github.com/truongvukt2000/onlinecaro/commit/5404dcc) và [bản Pages 0bb22f0](https://github.com/truongvukt2000/onlinecaro/commit/0bb22f0) dùng Worker `543efb2c`. Đã đối chiếu đủ 24 tệp công khai với bản build Pages và nhánh phát hành.
+
+- Đã thử [tạo phòng](screenshots/online-format-create.png), thắng [BO1 sau 9 nước](screenshots/online-bo1-win.png), mở lại với cùng mã mời, chuyển sang [BO3 trên điện thoại](screenshots/online-format-duel.png), tải lại và quay về mặc định.
+- Giải bốn người với BO1 và BO3 giữ đúng thể thức suốt vòng Thụy Sĩ, lịch đấu, đồng hồ chuyển vòng và [chung kết](screenshots/online-bo3-finals.png). Giải mặc định giữ chung kết BO5.
+- TypeScript, ESLint và hai bản build đạt. Vitest đạt 86/86. Playwright đạt 30 trên Node.js, 23 trên Worker cục bộ và 7 tình huống online trên GitHub Pages. Thử thêm màn hình rộng từ 320 đến 1440 px và điều khiển bằng bàn phím.
+
 ## Xem bàn khác trong giải, BO3, chung kết BO5 và chơi lại · 30/12/2026
 
 Bản [GitHub Pages](https://truongvukt2000.github.io/onlinecaro/) tại [d5478ea](https://github.com/truongvukt2000/onlinecaro/commit/d5478ea) dùng [mã nguồn 43f306d](https://github.com/truongvukt2000/onlinecaro/commit/43f306d) và Worker `caro-3d-rooms` phiên bản `d2cc6c13`. Trang trả về HTTP 200. Đã so sánh trực tiếp 24/24 tệp HTML, CSS, JavaScript và phông chữ trên web với nhánh phát hành và bản build Pages, nội dung trùng từng byte.
